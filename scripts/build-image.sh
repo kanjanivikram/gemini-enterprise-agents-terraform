@@ -39,7 +39,8 @@ pinned="$registry/payouts@$digest"
 echo "Waiting for the vulnerability scan"
 for _ in {1..40}; do
   status="$(gcloud artifacts docker images describe "$pinned" --project="$project" \
-    --show-package-vulnerability --format='value(discovery_summary.discovery[0].discovered.analysisStatus)' 2> /dev/null || true)"
+    --show-package-vulnerability --format=json 2> /dev/null |
+    jq -r '[.discovery_summary.discovery[]?.discovery.analysisStatus] | last // empty' || true)"
   [[ "$status" == FINISHED_SUCCESS ]] && break
   sleep 15
 done
