@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
-# What the claims desk knows: records in BigQuery, policy wordings in Cloud
-# Storage, and two Firestore databases for payouts and approvals.
+# What the claims desk knows: records in BigQuery, and two Firestore databases
+# for payouts and approvals.
 #
 # Access is granted per table. There is no role on the whole dataset.
 # ---------------------------------------------------------------------------
