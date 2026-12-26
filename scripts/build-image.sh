@@ -61,7 +61,7 @@ fi
 
 if ! gcloud container binauthz attestations list --project="$project" --attestor="$attestor" \
   --artifact-url="$pinned" --format='value(name)' | grep -q .; then
-  gcloud container binauthz attestations sign-and-create --project="$project" \
+  gcloud beta container binauthz attestations sign-and-create --project="$project" \
     --artifact-url="$pinned" --attestor="$attestor" --keyversion="$key"
 fi
 
