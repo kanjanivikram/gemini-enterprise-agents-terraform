@@ -14,6 +14,9 @@ locals {
   }
 
   payout_tools = ["get_payout_status", "request_payout"]
+
+  # As a list in the language of the conditions: ['a', 'b']
+  names = { for key, names in var.destinations : key => "[${join(", ", [for name in names : "'${name}'"])}]" }
 }
 
 resource "google_iam_project_access_policy" "agents" {
@@ -36,7 +39,7 @@ resource "google_iam_project_access_policy" "agents" {
 
         conditions {
           service    = "iap.googleapis.com"
-          expression = "destination.is_registered == true && destination.agent_registry.endpoint.name == '${var.destinations[rules.key]}'"
+          expression = "destination.is_registered == true && destination.agent_registry.endpoint.name in ${local.names[rules.key]}"
         }
       }
     }
@@ -53,7 +56,7 @@ resource "google_iam_project_access_policy" "agents" {
 
       conditions {
         service    = "iap.googleapis.com"
-        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name == '${var.destinations["payouts"]}' && destination.agent_registry.mcp_server.method != 'tools/call'"
+        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name in ${local.names["payouts"]} && destination.agent_registry.mcp_server.method != 'tools/call'"
       }
     }
 
@@ -68,7 +71,7 @@ resource "google_iam_project_access_policy" "agents" {
 
       conditions {
         service    = "iap.googleapis.com"
-        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name == '${var.destinations["payouts"]}' && destination.agent_registry.mcp_server.tool.name in [${join(", ", [for tool in local.payout_tools : "'${tool}'"])}]"
+        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name in ${local.names["payouts"]} && destination.agent_registry.mcp_server.tool.name in [${join(", ", [for tool in local.payout_tools : "'${tool}'"])}]"
       }
     }
 
@@ -84,7 +87,7 @@ resource "google_iam_project_access_policy" "agents" {
 
       conditions {
         service    = "iap.googleapis.com"
-        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name == '${var.destinations["payouts"]}'"
+        expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name in ${local.names["payouts"]}"
       }
     }
   }

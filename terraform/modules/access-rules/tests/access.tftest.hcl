@@ -5,12 +5,12 @@ variables {
   project_id  = "acme-claims"
   name_prefix = "claims-desk"
   destinations = {
-    essentials = "projects/p/locations/l/endpoints/essentials"
-    gemini     = "projects/p/locations/l/endpoints/gemini"
-    agents     = "projects/p/locations/l/endpoints/agents"
-    records    = "projects/p/locations/l/endpoints/records"
-    wordings   = "projects/p/locations/l/endpoints/wordings"
-    payouts    = "projects/p/locations/l/mcpServers/payouts"
+    essentials = ["projects/p/locations/l/endpoints/essentials", "projects/1/locations/l/endpoints/essentials"]
+    gemini     = ["projects/p/locations/l/endpoints/gemini", "projects/1/locations/l/endpoints/gemini"]
+    agents     = ["projects/p/locations/l/endpoints/agents", "projects/1/locations/l/endpoints/agents"]
+    records    = ["projects/p/locations/l/endpoints/records", "projects/1/locations/l/endpoints/records"]
+    wordings   = ["projects/p/locations/l/endpoints/wordings", "projects/1/locations/l/endpoints/wordings"]
+    payouts    = ["projects/p/locations/l/mcpServers/payouts", "projects/1/locations/l/mcpServers/payouts"]
   }
   principals = {
     coordinator  = "principal://c"

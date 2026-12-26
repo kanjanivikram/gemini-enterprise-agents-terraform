@@ -1,6 +1,6 @@
 variable "destinations" {
-  description = "Registry names of the destinations, from the gateway module."
-  type        = map(string)
+  description = "Registry names of the destinations, from the gateway module. Any of a destination's names counts."
+  type        = map(list(string))
 }
 
 variable "name_prefix" {

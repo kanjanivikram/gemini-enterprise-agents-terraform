@@ -1,9 +1,11 @@
 output "destinations" {
-  description = "Registry names of the destinations that the access rules refer to."
-  value = merge(
-    { for key, service in google_agent_registry_service.endpoint : key => service.registry_resource },
-    { payouts = google_agent_registry_service.payouts.registry_resource },
-  )
+  description = "Registry names of the destinations that the access rules refer to. Each has two: the registry uses the project's number, the access rules look for its ID."
+  value = {
+    for key, name in merge(
+      { for key, service in google_agent_registry_service.endpoint : key => service.registry_resource },
+      { payouts = google_agent_registry_service.payouts.registry_resource },
+    ) : key => distinct([replace(name, "projects/${var.project_number}/", "projects/${var.project_id}/"), name])
+  }
 }
 
 output "gateway" {

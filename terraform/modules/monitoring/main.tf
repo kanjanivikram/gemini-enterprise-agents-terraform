@@ -42,9 +42,9 @@ locals {
     agent-out-of-bounds = {
       title    = "Agent tried to call something it isn't allowed to"
       severity = "ERROR"
-      filter   = "${local.data_access} AND protoPayload.serviceName=\"iap.googleapis.com\" AND protoPayload.authorizationInfo.permission=\"iap.googleapis.com/resources.egressViaIAP\" AND protoPayload.authorizationInfo.granted=false"
-      labels   = { agent = "protoPayload.authenticationInfo.principalSubject", target = "protoPayload.resourceName" }
-      response = "In dry run the call went through and is only logged. If it's legitimate, add the destination to modules/access-rules. If it isn't, find out what the agent was told."
+      filter   = "${local.gateway} AND jsonPayload.authzPolicyInfo.result=\"DENIED\""
+      labels   = { target = "httpRequest.requestUrl" }
+      response = "The gateway refused it. If the call is legitimate, add the destination to modules/access-rules. If it isn't, find out what the agent was told: the trace of the same minute shows which agent it was."
     }
     agent-changed = {
       title    = "Agent created, changed or deleted"
@@ -101,6 +101,9 @@ resource "google_project_iam_audit_config" "reads" {
   project = var.project_id
   service = each.key
 
+  audit_log_config {
+    log_type = "ADMIN_READ"
+  }
   audit_log_config {
     log_type = "DATA_READ"
   }
