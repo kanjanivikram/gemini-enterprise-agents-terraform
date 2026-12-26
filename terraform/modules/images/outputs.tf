@@ -15,7 +15,7 @@ output "registry" {
 
 output "signing_key_version" {
   description = "Key version that signs images."
-  value       = data.google_kms_crypto_key_version.signer.id
+  value       = trimprefix(data.google_kms_crypto_key_version.signer.id, "//cloudkms.googleapis.com/v1/")
 }
 
 output "source_bucket" {

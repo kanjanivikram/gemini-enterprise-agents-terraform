@@ -1,7 +1,7 @@
 mock_provider "google" {
   mock_data "google_kms_crypto_key_version" {
     defaults = {
-      id         = "projects/p/locations/l/keyRings/r/cryptoKeys/image-signer/cryptoKeyVersions/1"
+      id         = "//cloudkms.googleapis.com/v1/projects/p/locations/l/keyRings/r/cryptoKeys/image-signer/cryptoKeyVersions/1"
       public_key = [{ pem = "PEM", algorithm = "EC_SIGN_P256_SHA256" }]
     }
   }
@@ -34,6 +34,11 @@ run "unsigned_images_are_blocked" {
   assert {
     condition     = google_artifact_registry_repository.images.docker_config[0].immutable_tags
     error_message = "A tag must never move to another image."
+  }
+
+  assert {
+    condition     = output.signing_key_version == "projects/p/locations/l/keyRings/r/cryptoKeys/image-signer/cryptoKeyVersions/1"
+    error_message = "gcloud only signs with the plain name of the key version."
   }
 }
 
