@@ -114,11 +114,30 @@ resource "google_project_iam_member" "gateway" {
   depends_on = [google_project_service_identity.gateway]
 }
 
+# Agent Platform attaches the agents to the gateway. Google gives it access by
+# itself, but only after the first agent has already failed.
+resource "google_project_iam_custom_role" "use_gateway" {
+  project     = var.project_id
+  role_id     = "${replace(var.name_prefix, "-", "_")}_use_gateway"
+  title       = "Use the agent gateway"
+  description = "Attach agents to an Agent Gateway"
+  permissions = ["networkservices.agentGateways.get", "networkservices.agentGateways.use"]
+}
+
+resource "google_project_iam_member" "platform_uses_gateway" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.use_gateway.id
+  member  = "serviceAccount:service-${var.project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com"
+}
+
 # Google asks for at least 150 seconds between the roles and the gateway.
 resource "time_sleep" "gateway_roles" {
   create_duration = var.role_wait_duration
 
-  depends_on = [google_project_iam_member.gateway]
+  depends_on = [
+    google_project_iam_member.gateway,
+    google_project_iam_member.platform_uses_gateway,
+  ]
 }
 
 resource "google_network_services_agent_connectivity_template" "private" {

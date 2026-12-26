@@ -1,4 +1,7 @@
 mock_provider "google" {
+  mock_resource "google_project_iam_custom_role" {
+    defaults = { id = "projects/acme-claims/roles/claims_desk_use_gateway" }
+  }
   mock_resource "google_network_services_agent_gateway" {
     defaults = { id = "projects/acme-claims/locations/us-central1/agentGateways/claims-desk-gateway" }
   }
