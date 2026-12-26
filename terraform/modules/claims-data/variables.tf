@@ -4,6 +4,12 @@ variable "deletion_protection" {
   default     = true
 }
 
+variable "firestore_own_key" {
+  description = "Encrypt the two Firestore databases with kms_key too. Google has to allow it for the project first."
+  type        = bool
+  default     = false
+}
+
 variable "kms_key" {
   description = "Encrypts everything in this module."
   type        = string

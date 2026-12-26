@@ -60,6 +60,12 @@ variable "enforce_access_rules" {
   default     = false
 }
 
+variable "firestore_own_key" {
+  description = "Encrypt the payouts and approvals databases with your own key too. Google has to allow it for the project first: https://docs.cloud.google.com/firestore/native/docs/cmek"
+  type        = bool
+  default     = false
+}
+
 variable "injection_confidence" {
   description = "How sure Model Armor must be before it stops a prompt injection."
   type        = string

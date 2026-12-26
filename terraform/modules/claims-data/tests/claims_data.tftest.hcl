@@ -12,6 +12,10 @@ variables {
 run "all_data_uses_your_key" {
   command = apply
 
+  variables {
+    firestore_own_key = true
+  }
+
   assert {
     condition = alltrue(concat(
       [google_bigquery_dataset.claims.default_encryption_configuration[0].kms_key_name == var.kms_key],
@@ -20,6 +24,15 @@ run "all_data_uses_your_key" {
       [google_storage_bucket.files.encryption[0].default_kms_key_name == var.kms_key],
     ))
     error_message = "Something would be stored without your key."
+  }
+}
+
+run "databases_work_before_google_allows_your_key" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for database in google_firestore_database.this : length(database.cmek_config) == 0])
+    error_message = "A new project can't use its own key for Firestore yet, so it must not be the default."
   }
 }
 

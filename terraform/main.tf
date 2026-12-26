@@ -90,6 +90,7 @@ module "claims_data" {
   region              = var.region
   name_prefix         = var.name_prefix
   kms_key             = module.keys.data_key
+  firestore_own_key   = var.firestore_own_key
   sample_data         = "${path.module}/../data"
   deletion_protection = var.deletion_protection
   labels              = local.labels

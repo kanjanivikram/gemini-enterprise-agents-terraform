@@ -165,7 +165,12 @@ resource "google_firestore_database" "this" {
   delete_protection_state           = var.deletion_protection ? "DELETE_PROTECTION_ENABLED" : "DELETE_PROTECTION_DISABLED"
   deletion_policy                   = "DELETE"
 
-  cmek_config {
-    kms_key_name = var.kms_key
+  # Google has to allow this for each project first. Without it, Google's own
+  # keys encrypt the two databases.
+  dynamic "cmek_config" {
+    for_each = var.firestore_own_key ? [var.kms_key] : []
+    content {
+      kms_key_name = cmek_config.value
+    }
   }
 }

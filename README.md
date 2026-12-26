@@ -208,6 +208,7 @@ module "claims_desk" {
 | `audit_retention_days` | Audit copy of the logs | `400` |
 | `budget` | Warn before the month's costs pass this | `null` |
 | `min_instances` | Copies of each agent that always run | `0` |
+| `firestore_own_key` | Your own key for the two Firestore databases too. Google has to allow it for the project first | `false` |
 | `kms_protection_level` | `HSM` or `SOFTWARE` | `HSM` |
 | `deletion_protection` | Refuse to delete anything that holds data | `true` |
 | `name_prefix` / `labels` / `api_wait_duration` | Names, extra labels, pause after turning on APIs | `claims-desk` / `{}` / `120s` |
@@ -216,6 +217,7 @@ module "claims_desk" {
 
 - **The employee's name is passed on by the agents, not proven by the employee.** The payout service knows for certain which agent called. It trusts that agent for the name. Someone who can change an agent's code can put another name there.
 - **Every payout here is an instruction, not a payment.** Connect your payment system to the payouts database, and let it run the same check (`is_payable` in `services/payouts/payouts/rules.py`).
+- **Firestore uses Google's own keys at first.** Google has to [allow your own key](https://docs.cloud.google.com/firestore/native/docs/cmek) for each project. Then set `firestore_own_key = true` before the first apply. BigQuery, Cloud Storage, the app, the agents and the registry use your key from the start.
 - **Model Armor reads text.** An instruction inside a scanned PDF or a photo isn't checked.
 - **The gateway matches web addresses.** One agent has several, so access between agents is enforced with a role on each agent instead.
 - **Agent images are built and run by Google.** The signature check covers the payout service only.
