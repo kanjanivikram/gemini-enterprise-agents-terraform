@@ -114,12 +114,12 @@ resource "google_discovery_engine_assistant" "default" {
 }
 
 resource "google_discovery_engine_search_engine_iam_member" "staff" {
-  for_each = toset(var.staff)
+  for_each = var.staff
 
   project       = var.project_id
   location      = var.app_location
   collection_id = "default_collection"
   engine_id     = google_discovery_engine_search_engine.app.engine_id
   role          = "roles/discoveryengine.agentspaceUser"
-  member        = each.key
+  member        = each.value
 }

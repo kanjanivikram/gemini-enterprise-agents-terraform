@@ -8,7 +8,7 @@ variables {
   kms_key        = "projects/p/locations/us/keyRings/r/cryptoKeys/app"
   files_bucket   = "acme-claims-files"
   app_templates  = { prompts = "projects/p/locations/us/templates/prompts", answers = "projects/p/locations/us/templates/answers" }
-  staff          = ["group:claims@example.com"]
+  staff          = { claims = "group:claims@example.com" }
 }
 
 run "staff_cannot_build_agents_around_the_gateway" {

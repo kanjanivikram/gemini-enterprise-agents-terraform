@@ -45,8 +45,8 @@ variable "project_number" {
 }
 
 variable "staff" {
-  description = "Who may use the app, such as group:claims@example.com."
-  type        = list(string)
+  description = "Who may use the app, such as { claims = \"group:claims@example.com\" }."
+  type        = map(string)
 }
 
 variable "workforce_pool" {

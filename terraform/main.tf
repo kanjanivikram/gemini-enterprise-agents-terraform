@@ -13,7 +13,9 @@ locals {
   }, var.labels)
 
   image_ready = var.payouts_image != null
-  staff       = var.staff_sign_in == null ? var.staff : [module.staff_sign_in[0].staff]
+
+  # The names are fixed, so Terraform can plan before the workforce pool exists.
+  staff = var.staff_sign_in == null ? { for member in var.staff : member => member } : { company = module.staff_sign_in[0].staff }
 }
 
 data "google_project" "this" {
