@@ -1,4 +1,5 @@
 # The tool server and the approval page. APP decides which one starts.
+#checkov:skip=CKV_DOCKER_2:Cloud Run and Agent Runtime do their own health checks and ignore this one
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

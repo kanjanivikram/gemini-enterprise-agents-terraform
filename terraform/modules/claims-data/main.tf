@@ -61,6 +61,8 @@ resource "google_bigquery_dataset" "claims" {
 }
 
 resource "google_bigquery_table" "this" {
+  #checkov:skip=CKV_GCP_121:On by default. Only the sandbox turns it off
+
   for_each = local.tables
 
   project             = var.project_id

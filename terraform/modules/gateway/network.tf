@@ -22,6 +22,8 @@ locals {
 }
 
 resource "google_compute_network" "agents" {
+  #checkov:skip=CKV2_GCP_18:Nothing runs in this network, and its only route goes to Google APIs
+
   count = var.private_network ? 1 : 0
 
   project                         = var.project_id

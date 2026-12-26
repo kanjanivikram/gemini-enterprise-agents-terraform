@@ -80,6 +80,8 @@ resource "google_project_service_identity" "this" {
 }
 
 resource "google_kms_crypto_key" "this" {
+  #checkov:skip=CKV_GCP_82:Destroying a key takes 30 days and can be undone until then. An alert reports it
+
   for_each = local.keys
 
   name            = each.key
@@ -103,6 +105,8 @@ resource "google_kms_crypto_key_iam_member" "this" {
 
 # Signs container images. The private half never leaves the HSM.
 resource "google_kms_crypto_key" "image_signer" {
+  #checkov:skip=CKV_GCP_82:Destroying a key takes 30 days and can be undone until then. An alert reports it
+
   name     = "image-signer"
   key_ring = google_kms_key_ring.region.id
   purpose  = "ASYMMETRIC_SIGN"

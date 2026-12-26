@@ -1,0 +1,69 @@
+mock_provider "google" {}
+
+variables {
+  project_id     = "acme-claims"
+  project_number = "1"
+  app_location   = "us"
+  name_prefix    = "claims-desk"
+  kms_key        = "projects/p/locations/us/keyRings/r/cryptoKeys/app"
+  files_bucket   = "acme-claims-files"
+  wordings_uri   = "gs://acme-claims-files/wordings/*.txt"
+  app_templates  = { prompts = "projects/p/locations/us/templates/prompts", answers = "projects/p/locations/us/templates/answers" }
+  staff          = ["group:claims@example.com"]
+}
+
+run "staff_cannot_build_agents_around_the_gateway" {
+  command = apply
+
+  assert {
+    condition = (
+      google_discovery_engine_search_engine.app.features["no-code-agent-builder"] == "FEATURE_STATE_OFF" &&
+      google_discovery_engine_search_engine.app.features["disable-agent-sharing"] == "FEATURE_STATE_ON"
+    )
+    error_message = "Agents that staff build themselves skip the gateway, the rules and the audit trail."
+  }
+}
+
+run "the_built_in_assistant_is_screened_and_stays_offline" {
+  command = apply
+
+  assert {
+    condition = (
+      google_discovery_engine_assistant.default.customer_policy[0].model_armor_config[0].failure_mode == "FAIL_CLOSED" &&
+      google_discovery_engine_assistant.default.web_grounding_type == "WEB_GROUNDING_TYPE_DISABLED"
+    )
+    error_message = "Google's assistant must be screened, and must not send questions to web search."
+  }
+}
+
+run "app_and_index_use_your_key" {
+  command = apply
+
+  assert {
+    condition     = google_discovery_engine_search_engine.app.kms_key_name == var.kms_key && google_discovery_engine_data_store.wordings.kms_key_name == var.kms_key
+    error_message = "Chats and the index must be encrypted with your key."
+  }
+}
+
+run "sign_in_follows_the_identity_provider" {
+  command = apply
+
+  variables {
+    workforce_pool = "locations/global/workforcePools/acme-staff"
+  }
+
+  assert {
+    condition     = google_discovery_engine_acl_config.this.idp_config[0].idp_type == "THIRD_PARTY"
+    error_message = "With a workforce pool, staff don't use Google accounts."
+  }
+}
+
+run "global_is_refused" {
+  command = plan
+
+  variables {
+    app_location = "global"
+  }
+
+  expect_failures = [var.app_location]
+}
