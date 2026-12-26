@@ -5,14 +5,14 @@ output "all_agents" {
 
 output "coordinator" {
   description = "Resource name of the coordinator, for the app."
-  value       = google_vertex_ai_reasoning_engine.coordinator.name
+  value       = google_vertex_ai_reasoning_engine.coordinator.id
 }
 
 output "engines" {
   description = "Resource names of all agents."
   value = merge(
-    { for name, agent in google_vertex_ai_reasoning_engine.specialist : name => agent.name },
-    { coordinator = google_vertex_ai_reasoning_engine.coordinator.name },
+    { for name, agent in google_vertex_ai_reasoning_engine.specialist : name => agent.id },
+    { coordinator = google_vertex_ai_reasoning_engine.coordinator.id },
   )
 }
 

@@ -37,7 +37,7 @@ mock_provider "google" {
 }
 mock_provider "google-beta" {
   mock_resource "google_vertex_ai_reasoning_engine" {
-    defaults = { name = "projects/444444444444/locations/us-central1/reasoningEngines/99" }
+    defaults = { name = "99", id = "projects/acme-claims/locations/us-central1/reasoningEngines/99" }
   }
   mock_resource "google_project_service_identity" {
     defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }

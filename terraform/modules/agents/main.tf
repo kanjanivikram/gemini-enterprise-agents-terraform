@@ -179,7 +179,7 @@ resource "google_vertex_ai_reasoning_engine" "coordinator" {
 
       dynamic "env" {
         for_each = merge(local.common_env, {
-          for name, agent in google_vertex_ai_reasoning_engine.specialist : upper(name) => agent.name
+          for name, agent in google_vertex_ai_reasoning_engine.specialist : upper(name) => agent.id
         })
         content {
           name  = env.key

@@ -5,19 +5,19 @@ mock_provider "google" {
 }
 mock_provider "google-beta" {
   mock_resource "google_vertex_ai_reasoning_engine" {
-    defaults = { name = "projects/1/locations/us-central1/reasoningEngines/99" }
+    defaults = { name = "99", id = "projects/acme-claims/locations/us-central1/reasoningEngines/99" }
   }
   override_resource {
     target = google_vertex_ai_reasoning_engine.specialist["policy_agent"]
-    values = { name = "projects/1/locations/us-central1/reasoningEngines/11" }
+    values = { name = "11", id = "projects/acme-claims/locations/us-central1/reasoningEngines/11" }
   }
   override_resource {
     target = google_vertex_ai_reasoning_engine.specialist["claims_agent"]
-    values = { name = "projects/1/locations/us-central1/reasoningEngines/12" }
+    values = { name = "12", id = "projects/acme-claims/locations/us-central1/reasoningEngines/12" }
   }
   override_resource {
     target = google_vertex_ai_reasoning_engine.specialist["payout_agent"]
-    values = { name = "projects/1/locations/us-central1/reasoningEngines/13" }
+    values = { name = "13", id = "projects/acme-claims/locations/us-central1/reasoningEngines/13" }
   }
 }
 
@@ -135,5 +135,14 @@ run "only_the_payout_agent_reaches_payouts_and_only_the_coordinator_asks_agents"
       ["roles/aiplatform.user", "roles/editor", "roles/owner", "roles/bigquery.dataViewer", "roles/run.invoker"],
     )) == 0
     error_message = "What all agents share must not open data, tools or other agents."
+  }
+}
+
+run "agents_are_known_by_their_full_name" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for engine in output.engines : startswith(engine, "projects/acme-claims/locations/us-central1/reasoningEngines/")])
+    error_message = "The coordinator, the app and the scripts can't find an agent by its number alone."
   }
 }
