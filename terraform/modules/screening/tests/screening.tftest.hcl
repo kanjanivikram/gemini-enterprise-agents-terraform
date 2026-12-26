@@ -10,7 +10,7 @@ run "blocks_injections_and_keeps_contents_out_of_the_logs" {
   command = apply
 
   assert {
-    condition     = google_model_armor_template.this["prompts"].filter_config[0].pi_and_jailbreak_filter_settings[0].filter_enforcement == "ENABLED"
+    condition     = try(google_model_armor_template.this["prompts"].filter_config[0].pi_and_jailbreak_filter_settings[0].filter_enforcement, "missing") == "ENABLED"
     error_message = "Prompts and documents must be checked for injections."
   }
 

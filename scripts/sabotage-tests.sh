@@ -23,7 +23,7 @@ sabotage() {
     missed=1
   else
     output="$(terraform -chdir="$dir" test -no-color 2>&1 || true)"
-    if grep -q "Test assertion failed" <<< "$output"; then
+    if grep -qE "Test assertion failed|Missing expected failure" <<< "$output"; then
       echo "CAUGHT  $what"
     else
       echo "MISSED  $what"
@@ -47,6 +47,7 @@ sabotage "unregistered destinations are open"          $m/access-rules  's/desti
 sabotage "the gateway lets calls through when it fails" $m/gateway      's/fail_open = false/fail_open = true/'
 sabotage "enforcing only logs"                         $m/gateway       's/var\.enforce \? "ENFORCED" : //'
 sabotage "agents can reach the internet"               $m/gateway       's/delete_default_routes_on_create = true/delete_default_routes_on_create = false/' network.tf
+sabotage "the rule engine lets steps through"          $m/plain-language-rules 's/fail_open = false/fail_open = true/'
 sabotage "the tool server writes approvals"            $m/payouts       's/account = "tools", role = "roles\/datastore\.viewer"/account = "tools", role = "roles\/datastore.user"/'
 sabotage "the tool server is on the internet"          $m/payouts       's/var\.private_network \? "INGRESS_TRAFFIC_INTERNAL_ONLY" : //'
 sabotage "anyone reaches the approval page"            $m/payouts       's/iap_enabled         = true/iap_enabled         = false/'

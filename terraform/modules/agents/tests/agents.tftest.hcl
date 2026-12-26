@@ -79,8 +79,8 @@ run "every_agent_is_screened_and_keeps_contents_out_of_the_logs" {
   assert {
     condition = alltrue([
       for agent in concat(values(google_vertex_ai_reasoning_engine.specialist), [google_vertex_ai_reasoning_engine.coordinator]) :
-      { for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }["PROMPT_TEMPLATE"] == var.templates.prompts &&
-      { for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }["ANSWER_TEMPLATE"] == var.templates.answers
+      lookup({ for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }, "PROMPT_TEMPLATE", "missing") == var.templates.prompts &&
+      lookup({ for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }, "ANSWER_TEMPLATE", "missing") == var.templates.answers
     ])
     error_message = "Every agent needs both Model Armor templates."
   }
@@ -88,8 +88,8 @@ run "every_agent_is_screened_and_keeps_contents_out_of_the_logs" {
   assert {
     condition = alltrue([
       for agent in concat(values(google_vertex_ai_reasoning_engine.specialist), [google_vertex_ai_reasoning_engine.coordinator]) :
-      { for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] == "NO_CONTENT" &&
-      { for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }["ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS"] == "false"
+      lookup({ for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }, "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "missing") == "NO_CONTENT" &&
+      lookup({ for env in agent.spec[0].deployment_spec[0].env : env.name => env.value }, "ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS", "missing") == "false"
     ])
     error_message = "Prompts and answers hold personal data and stay out of traces by default."
   }
