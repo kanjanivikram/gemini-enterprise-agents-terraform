@@ -8,9 +8,10 @@ variable "app_location" {
   }
 }
 
-variable "app_templates" {
-  description = "Model Armor templates in the app's own multi-region."
-  type        = object({ prompts = string, answers = string })
+variable "cloud_identity" {
+  description = "The organization has Cloud Identity or Google Workspace, so staff can sign in with Google."
+  type        = bool
+  default     = true
 }
 
 variable "display_name" {

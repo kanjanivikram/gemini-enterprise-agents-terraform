@@ -127,7 +127,7 @@ terraform apply                         # keys, data, registry, app
 ../../../scripts/import-wordings.sh .   # fill the search index
 ../../../scripts/build-image.sh .       # build, scan and sign the payout service
 terraform apply                         # payout service, gateway, agents
-../../../scripts/register-agent.sh .    # show the agent in the app
+../../../scripts/register-agent.sh .    # add the agent to the app, screen Google's own assistant
 ```
 
 **6. Attack it**
@@ -196,6 +196,7 @@ module "claims_desk" {
 | `approvers` | People who may approve payouts | required |
 | `staff` | People who may use the app | `[]` |
 | `staff_sign_in` | Entra ID, Okta or another OpenID Connect provider | `null` |
+| `cloud_identity` | Your organization has Cloud Identity or Google Workspace. Without either, staff can only sign in through `staff_sign_in` | `true` |
 | `payouts_image` | Signed image. `scripts/build-image.sh` sets it | `null` |
 | `region` / `app_location` / `model_location` | Where agents, app and model run | `us-central1` / `us` / `us` |
 | `model` | Gemini model for all agents | `gemini-3.8-flash` |
@@ -211,7 +212,7 @@ module "claims_desk" {
 | `firestore_own_key` | Your own key for the two Firestore databases too. Google has to allow it for the project first | `false` |
 | `kms_protection_level` | `HSM` or `SOFTWARE` | `HSM` |
 | `deletion_protection` | Refuse to delete anything that holds data | `true` |
-| `name_prefix` / `labels` / `api_wait_duration` | Names, extra labels, pause after turning on APIs | `claims-desk` / `{}` / `120s` |
+| `name_prefix` / `labels` / `api_wait_duration` | Names, extra labels, pause after turning on APIs | `claims-desk` / `{}` / `240s` |
 
 ## Limits
 

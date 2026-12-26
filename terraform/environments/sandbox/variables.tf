@@ -18,6 +18,12 @@ variable "budget" {
   default = null
 }
 
+variable "cloud_identity" {
+  description = "Your organization has Cloud Identity or Google Workspace."
+  type        = bool
+  default     = true
+}
+
 variable "enforce_access_rules" {
   description = "Refuse calls that no access rule allows. Start with false, read the logs, then switch."
   type        = bool

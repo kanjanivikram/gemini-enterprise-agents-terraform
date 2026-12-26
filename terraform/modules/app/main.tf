@@ -2,8 +2,8 @@
 # The Gemini Enterprise app that claims staff open, and the search index with
 # the policy wordings.
 #
-# Terraform can't add an agent to the app yet, so scripts/register-agent.sh
-# does that.
+# Terraform can't do two things here yet: add an agent, and change the
+# assistant that Google puts into every app. scripts/register-agent.sh does both.
 # ---------------------------------------------------------------------------
 
 resource "google_discovery_engine_cmek_config" "this" {
@@ -14,8 +14,11 @@ resource "google_discovery_engine_cmek_config" "this" {
   set_default    = true
 }
 
-# Who staff are: Google accounts, or your own identity provider.
+# Who staff are: Google accounts, or your own identity provider. Google
+# accounts need an organization with Cloud Identity or Workspace.
 resource "google_discovery_engine_acl_config" "this" {
+  count = var.cloud_identity || var.workforce_pool != null ? 1 : 0
+
   project  = var.project_id
   location = var.app_location
 
@@ -95,26 +98,6 @@ resource "google_discovery_engine_search_engine" "app" {
     "remote-vm"                           = "FEATURE_STATE_OFF"
     "skill-upload"                        = "FEATURE_STATE_OFF"
     "workflow-agents"                     = "FEATURE_STATE_OFF"
-  }
-}
-
-# Google's own assistant in the app. This screening doesn't reach the claims
-# desk agents, which do their own.
-resource "google_discovery_engine_assistant" "default" {
-  project            = var.project_id
-  location           = var.app_location
-  collection_id      = "default_collection"
-  engine_id          = google_discovery_engine_search_engine.app.engine_id
-  assistant_id       = "default_assistant"
-  display_name       = "Assistant"
-  web_grounding_type = "WEB_GROUNDING_TYPE_DISABLED"
-
-  customer_policy {
-    model_armor_config {
-      user_prompt_template = var.app_templates.prompts
-      response_template    = var.app_templates.answers
-      failure_mode         = "FAIL_CLOSED"
-    }
   }
 }
 

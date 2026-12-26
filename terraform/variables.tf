@@ -6,7 +6,7 @@ variable "alert_email" {
 variable "api_wait_duration" {
   description = "How long to wait after turning on APIs."
   type        = string
-  default     = "120s"
+  default     = "240s"
 }
 
 variable "app_location" {
@@ -40,6 +40,12 @@ variable "budget" {
     currency        = optional(string, "USD")
   })
   default = null
+}
+
+variable "cloud_identity" {
+  description = "Your organization has Cloud Identity or Google Workspace. Without either, staff can only sign in through staff_sign_in."
+  type        = bool
+  default     = true
 }
 
 variable "daily_cap_usd" {

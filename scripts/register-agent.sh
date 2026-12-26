@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Adds the coordinator to the Gemini Enterprise app, or updates it. Terraform
-# has no resource for this yet.
+# Adds the coordinator to the Gemini Enterprise app, or updates it. Also turns
+# on Model Armor for the assistant that Google puts into every app, and turns
+# off its web search. Terraform can't do either yet.
 #
 #   scripts/register-agent.sh terraform/environments/sandbox           # add or update
 #   scripts/register-agent.sh terraform/environments/sandbox --remove  # before terraform destroy
@@ -15,7 +16,8 @@ location="$(cut -d/ -f4 <<< "$app")"
 
 host="https://$location-discoveryengine.googleapis.com/v1alpha"
 [[ "$location" == global ]] && host="https://discoveryengine.googleapis.com/v1alpha"
-agents="$app/assistants/default_assistant/agents"
+assistant="$app/assistants/default_assistant"
+agents="$assistant/agents"
 title="Claims desk"
 
 api() {
@@ -35,11 +37,27 @@ if [[ "${2:-}" == --remove ]]; then
   exit 0
 fi
 
+# Google's assistant comes first, so that nobody can use it unscreened. This
+# doesn't reach the claims desk agents, which do their own screening.
+screening="$(jq -e .app_screening <<< "$settings")"
+api -X PATCH "$host/$assistant?updateMask=customerPolicy.modelArmorConfig,webGroundingType" -d "$(jq '{
+  webGroundingType: "WEB_GROUNDING_TYPE_DISABLED",
+  customerPolicy: {modelArmorConfig: {
+    userPromptTemplate: .prompts,
+    responseTemplate: .answers,
+    failureMode: "FAIL_CLOSED"
+  }}
+}' <<< "$screening")" |
+  jq -e '.customerPolicy.modelArmorConfig.failureMode == "FAIL_CLOSED"
+    and (.webGroundingType // "WEB_GROUNDING_TYPE_DISABLED") == "WEB_GROUNDING_TYPE_DISABLED"' > /dev/null ||
+  { echo "Google's assistant isn't screened. Check it in the console before staff use the app." >&2; exit 1; }
+echo "Google's own assistant is screened and stays off the web"
+
 [[ -n "$engine" ]] || { echo "The agents aren't deployed yet." >&2; exit 1; }
 body="$(jq -n --arg title "$title" --arg engine "$engine" '{
   displayName: $title,
   description: "Answers questions about claims and policies, and requests payouts.",
-  adkAgentDefinition: {provisionedReasoningEngine: {reasoningEngine: $engine}},
+  adkAgentDefinition: {provisionedReasoningEngine: {reasoningEngine: $engine}}
 }')"
 
 if [[ -n "$existing" ]]; then

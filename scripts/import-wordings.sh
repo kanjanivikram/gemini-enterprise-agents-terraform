@@ -23,7 +23,7 @@ api() {
 # FULL also removes wordings that are no longer in the bucket.
 body="$(jq -n --arg files "$files" '{
   gcsSource: {inputUris: [$files], dataSchema: "content"},
-  reconciliationMode: "FULL",
+  reconciliationMode: "FULL"
 }')"
 operation="$(api "$host/$index/branches/default_branch/documents:import" -d "$body" | jq -er .name)"
 

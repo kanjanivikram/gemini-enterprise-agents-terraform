@@ -28,6 +28,7 @@ module "claims_desk" {
   budget          = var.budget
 
   payouts_image        = var.payouts_image
+  cloud_identity       = var.cloud_identity
   plain_language_rules = var.plain_language_rules
   enforce_access_rules = var.enforce_access_rules
 

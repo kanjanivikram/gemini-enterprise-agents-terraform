@@ -18,6 +18,11 @@ output "app" {
   value       = module.app.app
 }
 
+output "app_screening" {
+  description = "Model Armor templates for Google's own assistant in the app. scripts/register-agent.sh needs them."
+  value       = module.screening[var.app_location].templates
+}
+
 output "approvals_url" {
   description = "Where people approve payouts."
   value       = try(module.payouts[0].approvals_url, null)

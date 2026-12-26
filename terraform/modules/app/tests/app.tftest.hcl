@@ -7,7 +7,6 @@ variables {
   name_prefix    = "claims-desk"
   kms_key        = "projects/p/locations/us/keyRings/r/cryptoKeys/app"
   files_bucket   = "acme-claims-files"
-  app_templates  = { prompts = "projects/p/locations/us/templates/prompts", answers = "projects/p/locations/us/templates/answers" }
   staff          = { claims = "group:claims@example.com" }
 }
 
@@ -20,18 +19,6 @@ run "staff_cannot_build_agents_around_the_gateway" {
       google_discovery_engine_search_engine.app.features["disable-agent-sharing"] == "FEATURE_STATE_ON"
     )
     error_message = "Agents that staff build themselves skip the gateway, the rules and the audit trail."
-  }
-}
-
-run "the_built_in_assistant_is_screened_and_stays_offline" {
-  command = apply
-
-  assert {
-    condition = (
-      google_discovery_engine_assistant.default.customer_policy[0].model_armor_config[0].failure_mode == "FAIL_CLOSED" &&
-      google_discovery_engine_assistant.default.web_grounding_type == "WEB_GROUNDING_TYPE_DISABLED"
-    )
-    error_message = "Google's assistant must be screened, and must not send questions to web search."
   }
 }
 
@@ -52,8 +39,21 @@ run "sign_in_follows_the_identity_provider" {
   }
 
   assert {
-    condition     = google_discovery_engine_acl_config.this.idp_config[0].idp_type == "THIRD_PARTY"
+    condition     = google_discovery_engine_acl_config.this[0].idp_config[0].idp_type == "THIRD_PARTY"
     error_message = "With a workforce pool, staff don't use Google accounts."
+  }
+}
+
+run "works_without_cloud_identity" {
+  command = apply
+
+  variables {
+    cloud_identity = false
+  }
+
+  assert {
+    condition     = length(google_discovery_engine_acl_config.this) == 0
+    error_message = "Google refuses this setting in an organization without Cloud Identity."
   }
 }
 
