@@ -81,15 +81,20 @@ resource "google_discovery_engine_search_engine" "app" {
     required_subscription_tier = "SUBSCRIPTION_TIER_SEARCH_AND_ASSISTANT"
   }
 
-  # Staff can use the agents they're given. They can't build or share their
-  # own, because those wouldn't go through the gateway and its checks.
+  # Staff can use the agents they're given. They can't build, install or share
+  # their own, because those wouldn't go through the gateway and its checks.
   features = {
-    "agent-gallery"                        = "FEATURE_STATE_ON"
-    "agent-sharing-without-admin-approval" = "FEATURE_STATE_OFF"
-    "disable-agent-sharing"                = "FEATURE_STATE_ON"
-    "enable-end-user-sharing-with-groups"  = "FEATURE_STATE_OFF"
-    "no-code-agent-builder"                = "FEATURE_STATE_OFF"
-    "workflow-agents"                      = "FEATURE_STATE_OFF"
+    "agent-gallery"                       = "FEATURE_STATE_ON"
+    "agent-marketplace"                   = "FEATURE_STATE_OFF"
+    "canvas-app-builder"                  = "FEATURE_STATE_OFF"
+    "disable-agent-sharing"               = "FEATURE_STATE_ON"
+    "enable-end-user-sharing-with-groups" = "FEATURE_STATE_OFF"
+    "mcp-apps"                            = "FEATURE_STATE_OFF"
+    "no-code-agent-builder"               = "FEATURE_STATE_OFF"
+    "plugins"                             = "FEATURE_STATE_OFF"
+    "remote-vm"                           = "FEATURE_STATE_OFF"
+    "skill-upload"                        = "FEATURE_STATE_OFF"
+    "workflow-agents"                     = "FEATURE_STATE_OFF"
   }
 }
 

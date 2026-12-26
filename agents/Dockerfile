@@ -1,7 +1,7 @@
 # One image recipe for all four agents. AGENT picks the one to include, so an
 # agent's image doesn't contain the code of the others.
 #checkov:skip=CKV_DOCKER_2:Cloud Run and Agent Runtime do their own health checks and ignore this one
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # Agent Gateway inspects what agents send, so it opens TLS connections with its
 # own certificate. The build passes that certificate in, and only this

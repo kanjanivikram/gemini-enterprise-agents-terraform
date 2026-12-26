@@ -105,7 +105,7 @@ spec:
   rules:
   - enforce: false
 EOF
-gcloud org-policies set-policy /tmp/policy.yaml
+gcloud org-policies set-policy /tmp/policy.yaml --billing-project="$(gcloud config get-value project)"
 ```
 
 **3. Start Gemini Enterprise**
