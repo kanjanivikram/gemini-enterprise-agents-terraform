@@ -2,8 +2,10 @@
 
 import base64
 import json
+import os
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from fakes import FakeApprovals, FakeClaims, FakePayouts
@@ -153,3 +155,13 @@ def test_a_forged_iap_token_is_refused(monkeypatch):
         headers = {"x-goog-iap-jwt-assertion": "x", "x-goog-authenticated-user-email": "ceo"}
 
     assert verify(Request) is None
+
+
+def test_the_registry_knows_the_same_tools_as_the_server(agent):
+    """Agent Registry holds a copy of the tool list. An outdated copy breaks the access rules."""
+    copy = Path(__file__).resolve().parents[3] / "terraform/modules/gateway/payout-tools.json"
+    tools = rpc(agent, "tools/list").json()["result"]["tools"]
+    if os.environ.get("UPDATE_TOOL_LIST"):
+        copy.write_text(json.dumps({"tools": tools}, indent=2) + "\n")
+    assert json.loads(copy.read_text()) == {"tools": tools}
+    assert copy.stat().st_size < 10_000

@@ -1,0 +1,57 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Requests a payout for a claim that an adjuster has assessed.\n\n        Small amounts are approved at once. Larger ones wait for a person, and\n        asking again doesn't speed that up.\n        ",
+      "inputSchema": {
+        "properties": {
+          "claim_id": {
+            "description": "Claim number, such as CLM-1001.",
+            "type": "string"
+          },
+          "amount_usd": {
+            "description": "Amount in US dollars.",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Why this is paid, in one sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "amount_usd",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "name": "request_payout",
+      "title": "Request a payout"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Shows the payout for a claim and whether it still waits for approval.",
+      "inputSchema": {
+        "properties": {
+          "claim_id": {
+            "description": "Claim number, such as CLM-1001.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_payout_status",
+      "title": "Check a payout"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "displayName": "${title}",
+  "mosaicLayout": {
+    "columns": 48,
+    "tiles": [
+      {
+        "width": 24, "height": 16,
+        "widget": {
+          "title": "Questions per agent",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"aiplatform.googleapis.com/reasoning_engine/request_count\" AND resource.type=\"aiplatform.googleapis.com/ReasoningEngine\"",
+                  "aggregation": {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.reasoning_engine_id"]}
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 24, "width": 24, "height": 16,
+        "widget": {
+          "title": "Slowest answers per agent (95th percentile)",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"aiplatform.googleapis.com/reasoning_engine/request_latencies\" AND resource.type=\"aiplatform.googleapis.com/ReasoningEngine\"",
+                  "aggregation": {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_PERCENTILE_95", "crossSeriesReducer": "REDUCE_MAX", "groupByFields": ["resource.label.reasoning_engine_id"]}
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "yPos": 16, "width": 24, "height": 16,
+        "widget": {
+          "title": "Gemini tokens",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"aiplatform.googleapis.com/publisher/online_serving/token_count\" AND resource.type=\"aiplatform.googleapis.com/PublisherModel\"",
+                  "aggregation": {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.type"]}
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 24, "yPos": 16, "width": 24, "height": 16,
+        "widget": {
+          "title": "Payout tool calls by result",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${tools_name}\"",
+                  "aggregation": {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.label.response_code_class"]}
+                }
+              }
+            }]
+          }
+        }
+      },
+      {
+        "yPos": 32, "width": 24, "height": 20,
+        "widget": {"title": "Payout decisions", "logsPanel": {"filter": ${tool_server}}}
+      },
+      {
+        "xPos": 24, "yPos": 32, "width": 24, "height": 20,
+        "widget": {"title": "Refusals", "logsPanel": {"filter": ${refusals}}}
+      }
+    ]
+  }
+}
