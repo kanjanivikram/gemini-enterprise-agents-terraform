@@ -16,6 +16,18 @@ mock_provider "google" {
       public_key = [{ pem = "PEM", algorithm = "EC_SIGN_P256_SHA256" }]
     }
   }
+  mock_resource "google_service_account" {
+    defaults = {
+      email  = "sa@acme-claims.iam.gserviceaccount.com"
+      member = "serviceAccount:sa@acme-claims.iam.gserviceaccount.com"
+    }
+  }
+  mock_resource "google_project_iam_custom_role" {
+    defaults = { id = "projects/acme-claims/roles/custom" }
+  }
+  mock_resource "google_network_services_agent_gateway" {
+    defaults = { id = "projects/acme-claims/locations/us-central1/agentGateways/claims-desk-gateway" }
+  }
   mock_resource "google_monitoring_dashboard" {
     defaults = { id = "projects/444444444444/dashboards/abc" }
   }
@@ -24,6 +36,9 @@ mock_provider "google" {
   }
 }
 mock_provider "google-beta" {
+  mock_resource "google_vertex_ai_reasoning_engine" {
+    defaults = { name = "projects/444444444444/locations/us-central1/reasoningEngines/99" }
+  }
   mock_resource "google_project_service_identity" {
     defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }
   }

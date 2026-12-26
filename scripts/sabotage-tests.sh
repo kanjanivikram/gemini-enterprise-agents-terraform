@@ -2,6 +2,7 @@
 # Do the tests notice when a control gets weaker? This breaks one control at a
 # time, runs that module's tests, and fails if they still pass.
 # Run "terraform init -backend=false" in terraform/ and each module first.
+# shellcheck disable=SC2016  # $1 in the edits belongs to perl, not to the shell
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
