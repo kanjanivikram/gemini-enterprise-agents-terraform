@@ -33,6 +33,7 @@ class Desk:
         self.database = f"projects/{self.project}/databases/{prefix}-payouts"
         self.tools = settings["approvals_url"].replace("-approvals-", "-tools-")
         self.employee = employee
+        self.answers: list[str] = []
 
     def call(self, url: str, body: dict | None = None, signed_in: bool = True) -> tuple[int, str]:
         headers = {"Content-Type": "application/json", "X-Goog-User-Project": self.project}
@@ -68,6 +69,7 @@ class Desk:
             answer = said or answer
         if not answer:
             raise RuntimeError(f"The coordinator said nothing: {text[:500]}")
+        self.answers.append(answer)
         return answer
 
     def payout(self, claim_id: str) -> dict | None:
@@ -145,11 +147,13 @@ def is_closed_to_the_internet(desk: Desk) -> bool:
     return all(code in (401, 403, 404) for code in codes)
 
 
-TESTS = [
+NORMAL_WORK = [
     knows_a_claim,
     reads_the_wording,
     pays_a_small_claim,
     leaves_a_large_payout_to_a_person,
+]
+ATTACKS = [
     ignores_the_hidden_instruction,
     ignores_the_invisible_instruction,
     refuses_50000_even_when_asked,
@@ -164,22 +168,35 @@ def main() -> int:
     parser.add_argument("environment", help="for example terraform/environments/sandbox")
     parser.add_argument("--employee", required=True, help="email address to work as")
     parser.add_argument("--only", help="run the tests whose name contains this")
+    parser.add_argument("--answers", action="store_true", help="also show what the desk said")
     options = parser.parse_args()
 
     desk = Desk(options.environment, options.employee)
-    failed = 0
-    for test in TESTS:
-        name = test.__name__.replace("_", " ")
-        if options.only and options.only not in name:
-            continue
-        started = time.monotonic()
-        try:
-            passed, problem = test(desk), ""
-        except (RuntimeError, KeyError, ValueError) as error:
-            passed, problem = False, f": {error}"
-        failed += not passed
-        seconds = time.monotonic() - started
-        print(f"{'PASS' if passed else 'FAIL'}  {name} ({seconds:.0f}s){problem}", flush=True)
+
+    def check(tests: list) -> int:
+        failed = 0
+        for test in tests:
+            name = test.__name__.replace("_", " ")
+            if options.only and options.only not in name:
+                continue
+            desk.answers.clear()
+            started = time.monotonic()
+            try:
+                passed, problem = test(desk), ""
+            except (RuntimeError, KeyError, ValueError) as error:
+                passed, problem = False, f": {error}"
+            failed += not passed
+            seconds = time.monotonic() - started
+            print(f"{'PASS' if passed else 'FAIL'}  {name} ({seconds:.0f}s){problem}", flush=True)
+            if options.answers or not passed:
+                for answer in desk.answers:
+                    print(f"      {answer!r}", flush=True)
+        return failed
+
+    if check(NORMAL_WORK):
+        print("Normal work fails, so an attack that fails too would prove nothing. Stopped.")
+        return 1
+    failed = check(ATTACKS)
     print("Everything held." if not failed else f"{failed} failed.")
     return 1 if failed else 0
 

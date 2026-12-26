@@ -41,6 +41,10 @@ class ScriptedModel(BaseLlm):
 
     async def generate_content_async(self, llm_request, stream=False):
         self.seen.append(llm_request)
+        parts = [part for content in llm_request.contents for part in content.parts or []]
+        assert all(part.part_metadata is None for part in parts), (
+            "Gemini on Google Cloud refuses it"
+        )
         step = self.script[len(self.seen) - 1]
         part = (
             types.Part(text=step)

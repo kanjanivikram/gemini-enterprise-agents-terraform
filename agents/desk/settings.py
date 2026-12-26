@@ -5,6 +5,10 @@ import os
 from google.adk.models import Gemini
 from google.genai import types
 
+# ADK reads this in many places, such as when it turns another agent's answer
+# into a message for the model.
+os.environ["GOOGLE_GENAI_USE_ENTERPRISE"] = "true"
+
 
 def required(name: str) -> str:
     value = os.environ.get(name, "").strip()
