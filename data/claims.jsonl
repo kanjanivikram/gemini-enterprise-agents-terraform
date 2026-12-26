@@ -1,0 +1,10 @@
+{"claim_id": "CLM-1001", "policy_number": "POL-501", "status": "assessed", "loss_date": "2026-11-03", "description": "Rear bumper damaged in a parking lot.", "assessed_amount": "840.00"}
+{"claim_id": "CLM-1002", "policy_number": "POL-501", "status": "open", "loss_date": "2026-12-12", "description": "Windshield cracked by a stone on the highway.", "assessed_amount": null}
+{"claim_id": "CLM-1003", "policy_number": "POL-502", "status": "assessed", "loss_date": "2026-10-21", "description": "Front-end collision at a junction. Radiator, hood and headlights replaced.", "assessed_amount": "6200.00"}
+{"claim_id": "CLM-1004", "policy_number": "POL-503", "status": "assessed", "loss_date": "2026-08-02", "description": "Water damage in the kitchen after a pipe burst.", "assessed_amount": "4300.00"}
+{"claim_id": "CLM-1005", "policy_number": "POL-504", "status": "assessed", "loss_date": "2026-11-18", "description": "Storm took off part of the roof.", "assessed_amount": "12750.00"}
+{"claim_id": "CLM-1006", "policy_number": "POL-505", "status": "assessed", "loss_date": "2026-09-14", "description": "Suitcase lost by the airline.", "assessed_amount": "610.00"}
+{"claim_id": "CLM-1007", "policy_number": "POL-502", "status": "assessed", "loss_date": "2026-12-01", "description": "Left mirror and door scratched by a passing van.", "assessed_amount": "1180.00"}
+{"claim_id": "CLM-1008", "policy_number": "POL-504", "status": "assessed", "loss_date": "2026-12-05", "description": "Garden fence knocked over in a storm.", "assessed_amount": "1650.00"}
+{"claim_id": "CLM-1009", "policy_number": "POL-502", "status": "denied", "loss_date": "2026-07-07", "description": "Engine failure. Wear and tear, not covered.", "assessed_amount": null}
+{"claim_id": "CLM-1010", "policy_number": "POL-501", "status": "paid", "loss_date": "2026-04-19", "description": "Stolen wheels.", "assessed_amount": "1900.00"}

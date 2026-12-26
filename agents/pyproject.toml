@@ -1,0 +1,30 @@
+[project]
+name = "claims-desk-agents"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "google-adk[a2a,gcp,mcp,otel]==2.17.1",
+  "google-cloud-agentplatform[adk,runtimes]==2.13.0",
+  "google-cloud-bigquery>=3.40",
+  "google-cloud-discoveryengine>=0.13",
+  "google-cloud-modelarmor>=0.3",
+  "opentelemetry-instrumentation-asgi>=0.60b0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "RUF012"]
+"*/__init__.py" = ["F401"]

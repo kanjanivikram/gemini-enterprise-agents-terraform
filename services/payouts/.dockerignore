@@ -1,0 +1,7 @@
+tests/
+.venv/
+__pycache__/
+*.md
+Dockerfile
+.dockerignore
+pyproject.toml

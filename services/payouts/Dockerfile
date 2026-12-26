@@ -1,0 +1,13 @@
+# The tool server and the approval page. APP decides which one starts.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+COPY payouts/ payouts/
+
+RUN useradd --system --uid 10001 app
+USER 10001
+EXPOSE 8080
+CMD ["python", "-m", "payouts.main"]
