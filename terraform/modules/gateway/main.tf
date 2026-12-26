@@ -282,4 +282,7 @@ resource "google_network_security_authz_policy" "screening" {
       resources = [google_network_services_authz_extension.screening.id]
     }
   }
+
+  # The gateway only takes one change at a time.
+  depends_on = [google_network_security_authz_policy.access]
 }

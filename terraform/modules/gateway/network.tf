@@ -117,9 +117,10 @@ resource "google_network_connectivity_regional_endpoint" "this" {
   name              = "${var.name_prefix}-${each.key}"
   target_google_api = each.value
   access_type       = "REGIONAL"
-  address           = google_compute_address.regional[each.key].address
-  network           = google_compute_network.agents[0].id
-  subnetwork        = google_compute_subnetwork.agents[0].id
+  # The reservation itself. The bare IP address would be refused as taken.
+  address    = google_compute_address.regional[each.key].id
+  network    = google_compute_network.agents[0].id
+  subnetwork = google_compute_subnetwork.agents[0].id
 }
 
 resource "google_dns_managed_zone" "regional" {
