@@ -6,7 +6,11 @@ mock_provider "google" {
     defaults = { email_address = "service-1@gs-project-accounts.iam.gserviceaccount.com" }
   }
 }
-mock_provider "google-beta" {}
+mock_provider "google-beta" {
+  mock_resource "google_project_service_identity" {
+    defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }
+  }
+}
 mock_provider "random" {}
 
 variables {

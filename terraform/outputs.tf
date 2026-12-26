@@ -36,3 +36,11 @@ output "image_pipeline" {
     signing_key_version = module.images.signing_key_version
   }
 }
+
+output "search_index" {
+  description = "What scripts/import-wordings.sh needs."
+  value = {
+    data_store = module.app.data_store
+    files      = module.claims_data.wordings_uri
+  }
+}

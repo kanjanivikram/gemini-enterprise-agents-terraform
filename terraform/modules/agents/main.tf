@@ -101,7 +101,7 @@ resource "google_vertex_ai_reasoning_engine" "specialist" {
 
     source_code_spec {
       inline_source {
-        source_archive = data.archive_file.source.output_base64
+        source_archive = filebase64(data.archive_file.source.output_path)
       }
       image_spec {
         build_args = { AGENT = each.key }
@@ -158,7 +158,7 @@ resource "google_vertex_ai_reasoning_engine" "coordinator" {
 
     source_code_spec {
       inline_source {
-        source_archive = data.archive_file.source.output_base64
+        source_archive = filebase64(data.archive_file.source.output_path)
       }
       image_spec {
         build_args = { AGENT = "coordinator" }

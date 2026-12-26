@@ -6,7 +6,11 @@ mock_provider "google" {
     }
   }
 }
-mock_provider "google-beta" {}
+mock_provider "google-beta" {
+  mock_resource "google_project_service_identity" {
+    defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }
+  }
+}
 
 variables {
   project_id             = "acme-claims"

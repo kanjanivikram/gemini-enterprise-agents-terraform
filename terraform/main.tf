@@ -141,7 +141,6 @@ module "app" {
   name_prefix    = var.name_prefix
   kms_key        = module.keys.app_key
   files_bucket   = module.claims_data.files_bucket
-  wordings_uri   = module.claims_data.wordings_uri
   app_templates  = module.screening[var.app_location].templates
   staff          = local.staff
   workforce_pool = one(module.staff_sign_in[*].pool)

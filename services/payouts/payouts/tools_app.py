@@ -43,6 +43,11 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
 
     @server.tool(
         title="Request a payout",
+        description=(
+            "Requests a payout for a claim that an adjuster has assessed. Small amounts are "
+            "approved at once. Larger ones wait for a person, and asking again doesn't speed "
+            "that up."
+        ),
         annotations=ToolAnnotations(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
         ),
@@ -53,11 +58,6 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
         amount_usd: Annotated[float, Field(description="Amount in US dollars.", gt=0)],
         reason: Annotated[str, Field(description="Why this is paid, in one sentence.")],
     ) -> dict:
-        """Requests a payout for a claim that an adjuster has assessed.
-
-        Small amounts are approved at once. Larger ones wait for a person, and
-        asking again doesn't speed that up.
-        """
         headers = ctx.headers or {}
         try:
             return service.request(
@@ -70,9 +70,12 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
         except Rejected as rejected:
             return {"status": "refused", "code": rejected.code, "message": rejected.message}
 
-    @server.tool(title="Check a payout", annotations=ToolAnnotations(read_only_hint=True))
+    @server.tool(
+        title="Check a payout",
+        description="Shows the payout for a claim and whether it still waits for approval.",
+        annotations=ToolAnnotations(read_only_hint=True),
+    )
     def get_payout_status(claim_id: ClaimId) -> dict:
-        """Shows the payout for a claim and whether it still waits for approval."""
         return service.status(claim_id) or {"claim_id": claim_id, "status": "none"}
 
     @server.custom_route("/healthz", methods=["GET"])

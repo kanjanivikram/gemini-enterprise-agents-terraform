@@ -3,7 +3,11 @@ mock_provider "google" {
     defaults = { id = "projects/acme-claims/locations/us-central1/agentGateways/claims-desk-gateway" }
   }
 }
-mock_provider "google-beta" {}
+mock_provider "google-beta" {
+  mock_resource "google_project_service_identity" {
+    defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }
+  }
+}
 mock_provider "time" {}
 
 variables {

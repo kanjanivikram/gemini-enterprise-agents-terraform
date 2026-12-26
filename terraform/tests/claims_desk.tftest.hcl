@@ -23,10 +23,9 @@ mock_provider "google" {
     defaults = { name = "locations/global/workforcePools/acme-staff" }
   }
 }
-mock_provider "google-beta" {}
-mock_provider "archive" {
-  mock_data "archive_file" {
-    defaults = { output_base64 = "c291cmNl" }
+mock_provider "google-beta" {
+  mock_resource "google_project_service_identity" {
+    defaults = { member = "serviceAccount:service-1@gcp-sa-example.iam.gserviceaccount.com" }
   }
 }
 mock_provider "random" {}

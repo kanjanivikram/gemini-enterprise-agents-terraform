@@ -3,11 +3,6 @@ mock_provider "google" {
     defaults = { id = "projects/acme-claims/roles/custom" }
   }
 }
-mock_provider "archive" {
-  mock_data "archive_file" {
-    defaults = { output_base64 = "c291cmNl" }
-  }
-}
 mock_provider "google-beta" {
   mock_resource "google_vertex_ai_reasoning_engine" {
     defaults = { name = "projects/1/locations/us-central1/reasoningEngines/99" }
@@ -32,7 +27,7 @@ variables {
   organization_id = "42"
   region          = "us-central1"
   name_prefix     = "claims-desk"
-  source_dir      = "."
+  source_dir      = "tests"
   model           = "gemini-3.8-flash"
   model_location  = "us"
   kms_key         = "projects/acme-claims/locations/us-central1/keyRings/r/cryptoKeys/agents"

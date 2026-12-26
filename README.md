@@ -124,6 +124,7 @@ cp terraform.tfvars.example terraform.tfvars   # then fill in your values
 ```bash
 terraform init
 terraform apply                         # keys, data, registry, app
+../../../scripts/import-wordings.sh .   # fill the search index
 ../../../scripts/build-image.sh .       # build, scan and sign the payout service
 terraform apply                         # payout service, gateway, agents
 ../../../scripts/register-agent.sh .    # show the agent in the app

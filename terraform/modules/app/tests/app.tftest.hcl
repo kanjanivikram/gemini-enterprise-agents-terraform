@@ -7,7 +7,6 @@ variables {
   name_prefix    = "claims-desk"
   kms_key        = "projects/p/locations/us/keyRings/r/cryptoKeys/app"
   files_bucket   = "acme-claims-files"
-  wordings_uri   = "gs://acme-claims-files/wordings/*.txt"
   app_templates  = { prompts = "projects/p/locations/us/templates/prompts", answers = "projects/p/locations/us/templates/answers" }
   staff          = ["group:claims@example.com"]
 }

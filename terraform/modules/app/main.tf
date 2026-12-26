@@ -64,23 +64,6 @@ resource "google_storage_bucket_iam_member" "index_reads" {
   member = "serviceAccount:service-${var.project_number}@gcp-sa-discoveryengine.iam.gserviceaccount.com"
 }
 
-resource "google_discovery_engine_document_import" "wordings" {
-  project             = var.project_id
-  location            = var.app_location
-  data_store_id       = google_discovery_engine_data_store.wordings.data_store_id
-  branch_id           = "default_branch"
-  import_id           = "wordings"
-  reconciliation_mode = "FULL"
-  deletion_policy     = "FORCE"
-
-  gcs_source {
-    input_uris  = [var.wordings_uri]
-    data_schema = "content"
-  }
-
-  depends_on = [google_storage_bucket_iam_member.index_reads]
-}
-
 resource "google_discovery_engine_search_engine" "app" {
   project           = var.project_id
   location          = var.app_location

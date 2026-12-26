@@ -49,11 +49,6 @@ variable "staff" {
   type        = list(string)
 }
 
-variable "wordings_uri" {
-  description = "Where the index reads the policy wordings from."
-  type        = string
-}
-
 variable "workforce_pool" {
   description = "Workforce pool that staff sign in with. Null means Google accounts."
   type        = string
