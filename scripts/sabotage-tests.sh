@@ -53,6 +53,7 @@ sabotage "the tool server is on the internet"          $m/payouts       's/var\.
 sabotage "anyone reaches the approval page"            $m/payouts       's/iap_enabled         = true/iap_enabled         = false/'
 sabotage "robots approve payouts"                      $m/payouts       's/\^\(user\|group/^(serviceAccount|user|group/' variables.tf
 sabotage "unsigned images start"                       $m/images        's/"REQUIRE_ATTESTATION"/"ALWAYS_ALLOW"/'
+sabotage "builds may change the whole project"          $m/images        's/"roles\/logging\.logWriter"/"roles\/editor"/'
 sabotage "prompt injection isn't checked"              $m/screening     's/injection = true/injection = false/'
 sabotage "Model Armor only watches"                    $m/screening     's/"INSPECT_AND_BLOCK"/"INSPECT_ONLY"/'
 sabotage "keys sit in software"                        $m/keys          's/protection_level = var\.protection_level/protection_level = "SOFTWARE"/'

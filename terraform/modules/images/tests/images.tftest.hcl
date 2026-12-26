@@ -7,6 +7,11 @@ mock_provider "google" {
   }
 }
 
+override_resource {
+  target = google_service_account.builder
+  values = { member = "serviceAccount:builder@acme-claims.iam.gserviceaccount.com" }
+}
+
 variables {
   project_id       = "acme-claims"
   region           = "us-central1"
@@ -29,5 +34,18 @@ run "unsigned_images_are_blocked" {
   assert {
     condition     = google_artifact_registry_repository.images.docker_config[0].immutable_tags
     error_message = "A tag must never move to another image."
+  }
+}
+
+run "builds_can_only_push_images" {
+  command = apply
+
+  assert {
+    condition = (
+      google_project_iam_member.builder_logs.role == "roles/logging.logWriter" &&
+      google_artifact_registry_repository_iam_member.builder_pushes.role == "roles/artifactregistry.writer" &&
+      google_storage_bucket_iam_member.builder_reads.role == "roles/storage.objectViewer"
+    )
+    error_message = "Builds run code from packages, so they get nothing beyond source, logs and the registry."
   }
 }

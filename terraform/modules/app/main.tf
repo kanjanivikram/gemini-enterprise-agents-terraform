@@ -61,8 +61,38 @@ resource "google_discovery_engine_data_store" "wordings" {
   depends_on = [google_discovery_engine_cmek_config.this]
 }
 
+# In the app's multi-region: with your own key, the index only reads from there.
+resource "google_storage_bucket" "wordings" {
+  #checkov:skip=CKV_GCP_62:Reads and writes are in the audit logs, which the monitoring module turns on
+
+  project                     = var.project_id
+  location                    = upper(var.app_location)
+  name                        = "${var.project_id}-${var.name_prefix}-wordings"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = !var.deletion_protection
+  labels                      = var.labels
+
+  encryption {
+    default_kms_key_name = var.kms_key
+  }
+
+  versioning {
+    enabled = true
+  }
+}
+
+resource "google_storage_bucket_object" "wording" {
+  for_each = fileset(var.wordings, "*.txt")
+
+  bucket       = google_storage_bucket.wordings.name
+  name         = each.key
+  source       = "${var.wordings}/${each.key}"
+  content_type = "text/plain"
+}
+
 resource "google_storage_bucket_iam_member" "index_reads" {
-  bucket = var.files_bucket
+  bucket = google_storage_bucket.wordings.name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:service-${var.project_number}@gcp-sa-discoveryengine.iam.gserviceaccount.com"
 }

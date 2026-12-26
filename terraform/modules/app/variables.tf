@@ -14,20 +14,27 @@ variable "cloud_identity" {
   default     = true
 }
 
+variable "deletion_protection" {
+  description = "Keep the wordings when the module is destroyed."
+  type        = bool
+  default     = true
+}
+
 variable "display_name" {
   description = "Name that staff see."
   type        = string
   default     = "Claims desk"
 }
 
-variable "files_bucket" {
-  description = "Bucket with the policy wordings."
-  type        = string
-}
-
 variable "kms_key" {
   description = "Encrypts the app and its index. Must be in the same multi-region."
   type        = string
+}
+
+variable "labels" {
+  description = "Labels for the bucket."
+  type        = map(string)
+  default     = {}
 }
 
 variable "name_prefix" {
@@ -48,6 +55,11 @@ variable "project_number" {
 variable "staff" {
   description = "Who may use the app, such as { claims = \"group:claims@example.com\" }."
   type        = map(string)
+}
+
+variable "wordings" {
+  description = "Folder with the policy wordings, as text files."
+  type        = string
 }
 
 variable "workforce_pool" {

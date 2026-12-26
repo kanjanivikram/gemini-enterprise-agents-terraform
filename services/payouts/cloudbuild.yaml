@@ -1,0 +1,9 @@
+# scripts/build-image.sh runs this. VERIFIED makes Cloud Build record where the
+# image came from (SLSA provenance), or fail.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --tag, $_IMAGE, .]
+images: [$_IMAGE]
+options:
+  logging: CLOUD_LOGGING_ONLY
+  requestedVerifyOption: VERIFIED

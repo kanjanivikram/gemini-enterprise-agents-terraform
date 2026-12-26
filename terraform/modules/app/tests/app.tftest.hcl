@@ -6,7 +6,7 @@ variables {
   app_location   = "us"
   name_prefix    = "claims-desk"
   kms_key        = "projects/p/locations/us/keyRings/r/cryptoKeys/app"
-  files_bucket   = "acme-claims-files"
+  wordings       = "../../../data/wordings"
   staff          = { claims = "group:claims@example.com" }
 }
 
@@ -26,8 +26,21 @@ run "app_and_index_use_your_key" {
   command = apply
 
   assert {
-    condition     = google_discovery_engine_search_engine.app.kms_key_name == var.kms_key && google_discovery_engine_data_store.wordings.kms_key_name == var.kms_key
+    condition = (
+      google_discovery_engine_search_engine.app.kms_key_name == var.kms_key &&
+      google_discovery_engine_data_store.wordings.kms_key_name == var.kms_key &&
+      google_storage_bucket.wordings.encryption[0].default_kms_key_name == var.kms_key
+    )
     error_message = "Chats and the index must be encrypted with your key."
+  }
+}
+
+run "wordings_sit_next_to_the_index" {
+  command = apply
+
+  assert {
+    condition     = google_storage_bucket.wordings.location == "US" && length(google_storage_bucket_object.wording) > 0
+    error_message = "With your own key, Google only imports from a bucket in the app's multi-region."
   }
 }
 

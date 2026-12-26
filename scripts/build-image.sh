@@ -27,8 +27,10 @@ image="$registry/payouts:$source_id"
 
 if ! gcloud artifacts docker images describe "$image" --project="$project" > /dev/null 2>&1; then
   echo "Building $image"
-  gcloud builds submit "$root/services/payouts" --tag="$image" --project="$project" \
-    --region="$region" --default-buckets-behavior=regional-user-owned-bucket --quiet
+  gcloud builds submit "$root/services/payouts" --config="$root/services/payouts/cloudbuild.yaml" \
+    --substitutions="_IMAGE=$image" --project="$project" --region="$region" \
+    --service-account="$(read_setting .image_pipeline.builder)" \
+    --gcs-source-staging-dir="gs://$(read_setting .image_pipeline.source_bucket)/source" --quiet
 fi
 digest="$(gcloud artifacts docker images describe "$image" --project="$project" \
   --format='value(image_summary.digest)')"

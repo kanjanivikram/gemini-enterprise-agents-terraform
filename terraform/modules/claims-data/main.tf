@@ -97,15 +97,6 @@ resource "google_storage_bucket" "files" {
   }
 }
 
-resource "google_storage_bucket_object" "wording" {
-  for_each = fileset(var.sample_data, "wordings/*.txt")
-
-  bucket       = google_storage_bucket.files.name
-  name         = each.key
-  source       = "${var.sample_data}/${each.key}"
-  content_type = "text/plain"
-}
-
 resource "google_storage_bucket_object" "sample" {
   for_each = local.tables
 

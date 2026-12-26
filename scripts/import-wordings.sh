@@ -15,9 +15,14 @@ location="$(cut -d/ -f4 <<< "$index")"
 host="https://$location-discoveryengine.googleapis.com/v1"
 
 api() {
-  curl --fail-with-body --silent --show-error \
+  local answer
+  if ! answer="$(curl --fail-with-body --silent --show-error \
     -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-    -H "X-Goog-User-Project: $project" -H "Content-Type: application/json" "$@"
+    -H "X-Goog-User-Project: $project" -H "Content-Type: application/json" "$@")"; then
+    echo "$answer" >&2
+    return 1
+  fi
+  echo "$answer"
 }
 
 # FULL also removes wordings that are no longer in the bucket.

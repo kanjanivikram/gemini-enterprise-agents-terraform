@@ -39,6 +39,8 @@ output "image_pipeline" {
     registry            = module.images.registry
     attestor            = module.images.attestor
     signing_key_version = module.images.signing_key_version
+    builder             = module.images.builder
+    source_bucket       = module.images.source_bucket
   }
 }
 
@@ -46,6 +48,6 @@ output "search_index" {
   description = "What scripts/import-wordings.sh needs."
   value = {
     data_store = module.app.data_store
-    files      = module.claims_data.wordings_uri
+    files      = module.app.wordings_uri
   }
 }

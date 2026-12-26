@@ -56,7 +56,7 @@ A refused payout also raises an alert that names the claim, the employee and the
 |---|---|
 | `terraform/` | All the Terraform. The files at this level wire the modules together |
 | `terraform/modules/keys` | Encryption keys for data, agents and app, and the image signing key |
-| `terraform/modules/claims-data` | BigQuery tables, policy wordings, and separate databases for payouts and approvals |
+| `terraform/modules/claims-data` | BigQuery tables, and separate databases for payouts and approvals |
 | `terraform/modules/images` | Private registry, and the policy that blocks unsigned images |
 | `terraform/modules/screening` | Model Armor templates |
 | `terraform/modules/app` | The Gemini Enterprise app and its search index |

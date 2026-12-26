@@ -12,3 +12,9 @@ output "app_id" {
   description = "Short name of the app."
   value       = google_discovery_engine_search_engine.app.engine_id
 }
+
+output "wordings_uri" {
+  description = "Where the index reads the policy wordings from."
+  value       = "gs://${google_storage_bucket.wordings.name}/*.txt"
+  depends_on  = [google_storage_bucket_object.wording]
+}

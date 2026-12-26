@@ -37,6 +37,6 @@ variable "region" {
 }
 
 variable "sample_data" {
-  description = "Folder with the sample records and policy wordings."
+  description = "Folder with the sample records."
   type        = string
 }
