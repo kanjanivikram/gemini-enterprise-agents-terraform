@@ -16,6 +16,14 @@ output "engines" {
   )
 }
 
+output "names" {
+  description = "Display names of all agents."
+  value = merge(
+    { for name, agent in google_vertex_ai_reasoning_engine.specialist : name => agent.display_name },
+    { coordinator = google_vertex_ai_reasoning_engine.coordinator.display_name },
+  )
+}
+
 output "principals" {
   description = "Each agent's identity, as an IAM principal."
   value       = local.principals

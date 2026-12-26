@@ -28,6 +28,7 @@ module "claims_desk" {
   budget          = var.budget
 
   payouts_image        = var.payouts_image
+  plain_language_rules = var.plain_language_rules
   enforce_access_rules = var.enforce_access_rules
 
   # Sandbox only: lets "terraform destroy" remove everything.

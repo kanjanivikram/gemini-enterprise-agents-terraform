@@ -23,6 +23,10 @@ output "gateway_name" {
 }
 
 output "network" {
-  description = "The agents' network. Null without private_network."
-  value       = one(google_compute_network.agents[*].id)
+  description = "The agents' network, its subnetwork and the rule engine's DNS zone. Null without private_network."
+  value = var.private_network ? {
+    id         = google_compute_network.agents[0].id
+    subnetwork = google_compute_subnetwork.agents[0].id
+    rules_zone = google_dns_managed_zone.rules[0].name
+  } : null
 }

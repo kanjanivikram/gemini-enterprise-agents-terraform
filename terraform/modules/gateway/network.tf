@@ -149,6 +149,24 @@ resource "google_dns_record_set" "regional" {
   rrdatas      = [google_compute_address.regional[each.key].address]
 }
 
+# For the optional rule engine, which writes its own address in here. The gateway
+# learns about zones when it's created, so this one exists from the start.
+resource "google_dns_managed_zone" "rules" {
+  count = var.private_network ? 1 : 0
+
+  project     = var.project_id
+  name        = "${var.name_prefix}-rules"
+  dns_name    = "rules.${var.name_prefix}.internal."
+  description = "Private address of the rule engine"
+  visibility  = "private"
+
+  private_visibility_config {
+    networks {
+      network_url = google_compute_network.agents[0].id
+    }
+  }
+}
+
 resource "google_compute_network_attachment" "gateway" {
   count = var.private_network ? 1 : 0
 

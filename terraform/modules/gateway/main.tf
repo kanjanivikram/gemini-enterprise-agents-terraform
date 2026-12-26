@@ -137,7 +137,7 @@ resource "google_network_services_agent_connectivity_template" "private" {
     network_attachment = google_compute_network_attachment.gateway[0].id
 
     dns_peering_config {
-      domains        = ["googleapis.com.", "run.app."]
+      domains        = ["googleapis.com.", "run.app.", google_dns_managed_zone.rules[0].dns_name]
       target_network = google_compute_network.agents[0].id
     }
   }

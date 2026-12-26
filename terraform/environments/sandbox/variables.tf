@@ -41,6 +41,17 @@ variable "payouts_image" {
   default     = null
 }
 
+variable "plain_language_rules" {
+  description = "Rules in plain language that a second model checks before an agent's next step."
+  type = list(object({
+    name    = string
+    agent   = string
+    rule    = string
+    message = string
+  }))
+  default = []
+}
+
 variable "project_id" {
   description = "Project to deploy into."
   type        = string

@@ -227,6 +227,21 @@ module "access_rules" {
   principals   = module.agents[0].principals
 }
 
+module "plain_language_rules" {
+  source = "./modules/plain-language-rules"
+  count  = local.image_ready && length(var.plain_language_rules) > 0 ? 1 : 0
+
+  project_id     = var.project_id
+  project_number = data.google_project.this.number
+  region         = var.region
+  name_prefix    = var.name_prefix
+  gateway        = module.gateway[0].gateway
+  network        = module.gateway[0].network
+  agent_names    = module.agents[0].names
+  rules          = var.plain_language_rules
+  enforce        = var.enforce_access_rules
+}
+
 module "monitoring" {
   source = "./modules/monitoring"
   count  = local.image_ready ? 1 : 0

@@ -134,6 +134,22 @@ variable "payouts_image" {
   default     = null
 }
 
+variable "plain_language_rules" {
+  description = "Rules in plain language that a second model checks before an agent's next step. Needs private_network."
+  type = list(object({
+    name    = string
+    agent   = string
+    rule    = string
+    message = string
+  }))
+  default = []
+
+  validation {
+    condition     = length(var.plain_language_rules) == 0 || var.private_network
+    error_message = "The rule engine lives in the agents' own network, so private_network has to be on."
+  }
+}
+
 variable "private_network" {
   description = "Send agent traffic through a network of your own without a route to the internet."
   type        = bool
