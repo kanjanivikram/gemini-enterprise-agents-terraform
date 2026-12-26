@@ -213,7 +213,7 @@ module "agents" {
   templates       = module.screening[var.region].templates
   dataset         = module.claims_data.dataset
   dataset_id      = module.claims_data.dataset_id
-  search_engine   = module.app.app
+  wordings_index  = module.app.data_store
   payouts_service = module.payouts[0].tools_service
   payouts_url     = module.payouts[0].tools_url
   log_contents    = var.log_contents

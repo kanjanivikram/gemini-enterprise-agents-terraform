@@ -15,7 +15,7 @@ os.environ.update(
     CLAIMS_DATASET="acme-claims.claims_desk",
     PROMPT_TEMPLATE="projects/acme-claims/locations/us-central1/templates/prompts",
     ANSWER_TEMPLATE="projects/acme-claims/locations/us-central1/templates/answers",
-    SEARCH_ENGINE="projects/acme-claims/locations/us/collections/default_collection/engines/desk",
+    WORDINGS_INDEX="projects/acme-claims/locations/us/collections/default_collection/dataStores/desk",
     PAYOUTS_URL="https://payouts-1.us-central1.run.app",
     POLICY_AGENT="projects/1/locations/us-central1/reasoningEngines/11",
     CLAIMS_AGENT="projects/1/locations/us-central1/reasoningEngines/12",

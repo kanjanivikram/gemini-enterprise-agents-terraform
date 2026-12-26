@@ -35,7 +35,7 @@ variables {
   templates       = { prompts = "projects/p/locations/l/templates/prompts", answers = "projects/p/locations/l/templates/answers" }
   dataset         = "acme-claims.claims_desk"
   dataset_id      = "claims_desk"
-  search_engine   = "projects/acme-claims/locations/us/collections/default_collection/engines/app"
+  wordings_index  = "projects/acme-claims/locations/us/collections/default_collection/dataStores/wordings"
   payouts_service = "claims-desk-tools"
   payouts_url     = "https://claims-desk-tools-1.us-central1.run.app"
 }

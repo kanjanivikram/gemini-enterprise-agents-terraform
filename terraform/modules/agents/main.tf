@@ -12,7 +12,7 @@ locals {
       env = {
         DATA_PROJECT   = var.project_id
         CLAIMS_DATASET = var.dataset
-        SEARCH_ENGINE  = var.search_engine
+        WORDINGS_INDEX = var.wordings_index
       }
     }
     claims_agent = {

@@ -87,11 +87,6 @@ variable "region" {
   type        = string
 }
 
-variable "search_engine" {
-  description = "Gemini Enterprise app that indexes the policy wordings."
-  type        = string
-}
-
 variable "source_dir" {
   description = "Folder with the agents' source code."
   type        = string
@@ -100,4 +95,9 @@ variable "source_dir" {
 variable "templates" {
   description = "Model Armor templates for prompts and answers."
   type        = object({ prompts = string, answers = string })
+}
+
+variable "wordings_index" {
+  description = "Data store with the policy wordings. Not the app: searching through the app needs a license, and an agent can't have one."
+  type        = string
 }

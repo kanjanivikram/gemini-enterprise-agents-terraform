@@ -53,7 +53,7 @@ root_agent = LlmAgent(
     tools=[
         get_policy,
         DiscoveryEngineSearchTool(
-            search_engine_id=required("SEARCH_ENGINE"),
+            data_store_id=required("WORDINGS_INDEX"),
             max_results=5,
             name="search_policy_wording",
             description="Searches the policy wordings for what is covered, excluded or required.",
