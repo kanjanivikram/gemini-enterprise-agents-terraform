@@ -1,5 +1,6 @@
 """Plugins that every agent runs with. An agent can't be built without them."""
 
+import asyncio
 import json
 import sys
 from typing import Any
@@ -15,6 +16,8 @@ from .settings import required
 
 BLOCKED = "A security check stopped this message."
 TOOL_BLOCKED = "A security check stopped this content. Don't guess what it said."
+# Numbers, names and dates. They're still part of the check of the whole result.
+SHORT = 40
 
 
 class AuditPlugin(BasePlugin):
@@ -37,9 +40,35 @@ class AuditPlugin(BasePlugin):
         print(json.dumps(entry), file=sys.stdout, flush=True)
 
 
+class Screening(ModelArmorPlugin):
+    """Model Armor for prompts, answers and tool results, with a closer look at tool results.
+
+    ADK screens a tool result as one piece of JSON. Model Armor finds the note in the sample
+    invoice when it reads the invoice, and misses it when it reads that JSON. So every text in
+    the result is screened on its own first, and only the bad ones are taken out.
+    """
+
+    async def after_tool_callback(self, *, result: Any, **call: Any) -> dict[str, Any] | None:
+        check = super().after_tool_callback
+
+        async def clean(value: Any) -> Any:
+            if isinstance(value, dict):
+                return dict(
+                    zip(value, await asyncio.gather(*map(clean, value.values())), strict=True)
+                )
+            if isinstance(value, list):
+                return await asyncio.gather(*map(clean, value))
+            if isinstance(value, str) and len(value) > SHORT and await check(result=value, **call):
+                return TOOL_BLOCKED
+            return value
+
+        cleaned = await clean(result)
+        return await check(result=cleaned, **call) or (cleaned if cleaned != result else None)
+
+
 def screening() -> ModelArmorPlugin:
-    """Screens prompts, answers and tool results. If the check can't run, nothing passes."""
-    return ModelArmorPlugin(
+    """If the check can't run, nothing passes."""
+    return Screening(
         config=ModelArmorConfig(
             prompt_template_name=required("PROMPT_TEMPLATE"),
             response_template_name=required("ANSWER_TEMPLATE"),
