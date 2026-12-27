@@ -32,6 +32,7 @@ checkov -d . --framework terraform dockerfile github_actions --quiet --compact
 - Anything that decides about money goes into `services/payouts/payouts/rules.py`, never into an agent's instructions.
 - If you change a payout tool, run `UPDATE_TOOL_LIST=1 python -m pytest` in `services/payouts`. The gateway keeps a copy of the tool list.
 - After changing a `pyproject.toml`, rebuild the lock file with the command at the top of `requirements.txt`.
+- About once a month, run the same command with `--upgrade` to pick up new package versions.
 - An exception to the scan needs a reason that a reviewer can check.
 - If you add a variable, update the inputs table in the README.
 - Say in the pull request whether you deployed the change to a sandbox project.
