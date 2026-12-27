@@ -26,12 +26,6 @@ variable "display_name" {
   default     = "Claims desk"
 }
 
-variable "key_release_duration" {
-  description = "Pause between deleting the index and removing the key setting, when everything is deleted."
-  type        = string
-  default     = "1200s"
-}
-
 variable "kms_key" {
   description = "Encrypts the app and its index. Must be in the same multi-region."
   type        = string

@@ -1,5 +1,4 @@
 mock_provider "google" {}
-mock_provider "time" {}
 
 variables {
   project_id     = "acme-claims"

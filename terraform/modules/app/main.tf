@@ -12,14 +12,11 @@ resource "google_discovery_engine_cmek_config" "this" {
   cmek_config_id = "default_cmek_config"
   kms_key        = var.kms_key
   set_default    = true
-}
 
-# Google holds on to the key for a while after the index is deleted, and until
-# then refuses to remove the setting above.
-resource "time_sleep" "key_release" {
-  destroy_duration = var.key_release_duration
-
-  depends_on = [google_discovery_engine_cmek_config.this]
+  # Google takes longer than 20 minutes to really delete an index, and refuses
+  # to remove this setting before that. "DELETE" would make every terraform
+  # destroy fail, so the setting stays behind in the project.
+  deletion_policy = "ABANDON"
 }
 
 # Who staff are: Google accounts, or your own identity provider. Google
@@ -66,7 +63,7 @@ resource "google_discovery_engine_data_store" "wordings" {
     }
   }
 
-  depends_on = [time_sleep.key_release]
+  depends_on = [google_discovery_engine_cmek_config.this]
 }
 
 # In the app's multi-region: with your own key, the index only reads from there.
