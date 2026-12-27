@@ -1521,9 +1521,9 @@ opentelemetry-instrumentation-google-genai==1.3b0 \
     # via
     #   google-adk
     #   google-cloud-agentplatform
-opentelemetry-instrumentation-grpc==0.66b2 \
-    --hash=sha256:02bda482ef814757d60bb37aafaa756c834c4050378df9b59183abce389e1c56 \
-    --hash=sha256:bfa75d83b7080c46e0abd3f66af3be839d27d5c809a25e40a3fa0dd8012af40d
+opentelemetry-instrumentation-grpc==0.67b2 \
+    --hash=sha256:5acd4d309833b97098e354603a506724f01e0d12e65c6dff06d5e7f4e6fdd70c \
+    --hash=sha256:80176e23c65d94e3ab02d6aa0fae00dc0e0ca00d05ead9d7c33b0f5c91d6abc9
     # via google-adk
 opentelemetry-instrumentation-httpx==0.66b2 \
     --hash=sha256:93e2b6ab1a505d76ec3d98abcf7e8527d4712167d6c3b5ebbb9c68d9309d9ba5 \
