@@ -47,6 +47,12 @@ run "reads_are_logged" {
     error_message = "Without data access logs, nobody can tell which agent read what."
   }
 
+  # The gateway's checks count as ADMIN_READ. Without it, refused calls leave no trace of the agent.
+  assert {
+    condition     = contains(google_project_iam_audit_config.reads["iap.googleapis.com"].audit_log_config[*].log_type, "ADMIN_READ")
+    error_message = "The alert on refused calls reads these entries."
+  }
+
   assert {
     condition     = google_logging_project_bucket_config.audit.retention_days == 400
     error_message = "The audit copy is kept for more than a year."

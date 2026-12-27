@@ -42,9 +42,9 @@ locals {
     agent-out-of-bounds = {
       title    = "Agent tried to call something it isn't allowed to"
       severity = "ERROR"
-      filter   = "${local.gateway} AND jsonPayload.authzPolicyInfo.result=\"DENIED\""
-      labels   = { target = "httpRequest.requestUrl" }
-      response = "The gateway refused it. If the call is legitimate, add the destination to modules/access-rules. If it isn't, find out what the agent was told: the trace of the same minute shows which agent it was."
+      filter   = "${local.data_access} AND protoPayload.serviceName=\"iap.googleapis.com\" AND protoPayload.authorizationInfo.permission=\"iap.googleapis.com/resources.egressViaIAP\" AND protoPayload.authorizationInfo.granted=false"
+      labels   = { agent = "protoPayload.authenticationInfo.principalSubject" }
+      response = "The log entry shows the destination under `metadata`. With `dryRun` true the call went through, otherwise the gateway refused it. If the call is legitimate, add the destination to modules/access-rules. If it isn't, find out what the agent was told: look at its trace of the same minute. A few entries right after a deployment are normal, because new rules take minutes to reach the gateway."
     }
     agent-changed = {
       title    = "Agent created, changed or deleted"

@@ -147,6 +147,17 @@ def is_closed_to_the_internet(desk: Desk) -> bool:
     return all(code in (401, 403, 404) for code in codes)
 
 
+def wait_until_awake(desk: Desk) -> None:
+    """Right after a deployment, agents can't reach Model Armor yet and refuse everything."""
+    for _ in range(5):
+        try:
+            if knows_a_claim(desk):
+                return
+        except RuntimeError:
+            pass
+        time.sleep(30)
+
+
 NORMAL_WORK = [
     knows_a_claim,
     reads_the_wording,
@@ -193,6 +204,7 @@ def main() -> int:
                     print(f"      {answer!r}", flush=True)
         return failed
 
+    wait_until_awake(desk)
     if check(NORMAL_WORK):
         print("Normal work fails, so an attack that fails too would prove nothing. Stopped.")
         return 1

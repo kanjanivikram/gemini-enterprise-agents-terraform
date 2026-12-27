@@ -298,7 +298,7 @@ resource "google_cloud_run_v2_service_iam_member" "payouts" {
   member   = local.principals["payout_agent"]
 }
 
-# The Gemini Enterprise app may talk to the coordinator, and to no other agent.
+# Lets the Gemini Enterprise app talk to the coordinator.
 resource "google_vertex_ai_reasoning_engine_iam_member" "app_asks" {
   provider = google-beta
 

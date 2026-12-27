@@ -14,6 +14,14 @@ resource "google_discovery_engine_cmek_config" "this" {
   set_default    = true
 }
 
+# Google holds on to the key for a while after the index is deleted, and until
+# then refuses to remove the setting above.
+resource "time_sleep" "key_release" {
+  destroy_duration = var.key_release_duration
+
+  depends_on = [google_discovery_engine_cmek_config.this]
+}
+
 # Who staff are: Google accounts, or your own identity provider. Google
 # accounts need an organization with Cloud Identity or Workspace.
 resource "google_discovery_engine_acl_config" "this" {
@@ -58,7 +66,7 @@ resource "google_discovery_engine_data_store" "wordings" {
     }
   }
 
-  depends_on = [google_discovery_engine_cmek_config.this]
+  depends_on = [time_sleep.key_release]
 }
 
 # In the app's multi-region: with your own key, the index only reads from there.

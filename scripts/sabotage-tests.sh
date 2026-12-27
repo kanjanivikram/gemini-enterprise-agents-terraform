@@ -63,6 +63,7 @@ sabotage "staff build agents around the gateway"       $m/app           's/("no-
 sabotage "any account in the company gets in"          $m/staff-sign-in 's/  attribute_condition = .*\n//'
 sabotage "nobody hears about refused payouts"          $m/monitoring    's/    payout-refused = \{.*?\n    \}\n//s'
 sabotage "nobody can tell which agent read what"       $m/monitoring    's/    "iap\.googleapis\.com",\n//'
+sabotage "refused calls leave no trace"                $m/monitoring    's/    log_type = "ADMIN_READ"/    log_type = "DATA_READ"/'
 
 if [[ $missed -ne 0 ]]; then
   echo "At least one weakened control went unnoticed."
