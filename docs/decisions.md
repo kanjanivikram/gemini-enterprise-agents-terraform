@@ -18,6 +18,8 @@ The cost: every hand-over is a network call, and the first question after a quie
 
 The Model Armor setting in the Gemini Enterprise app doesn't protect custom agents. So every agent checks prompts, answers and tool results itself, and doesn't start without its templates. The gateway checks calls to the payout tools again, which also covers an agent whose code was changed.
 
+ADK's Model Armor plugin reads a tool result as one piece of JSON. On real Google Cloud, Model Armor missed the note in the sample invoice that way, and found it in the invoice's plain text. So `agents/desk/guard.py` screens every longer text in a result by itself, takes out the bad ones, and then screens the rest as a whole. The person still gets the parts that are fine.
+
 The cost: extra time per message, and a harmless document that Model Armor stops has to be read by a person.
 
 ## 4. Access between agents is a role, not a gateway rule
@@ -45,3 +47,7 @@ An agent that someone clicks together in the app doesn't go through the gateway,
 ## 9. Plain-language rules are optional
 
 A second model that judges the first one catches things a list of rules can't, such as a payout that nobody in the conversation asked for. It's also slower, costs tokens for every step, and can be wrong. The rules that matter most don't wait for it.
+
+## 10. The alert on refused calls reads the audit log
+
+The gateway's own request log says what was refused, but not which agent asked. The audit log of Identity-Aware Proxy names the agent and the destination, and it also covers dry run. It only does so with `ADMIN_READ` logging on, which is off by default in Google Cloud.
