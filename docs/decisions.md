@@ -51,3 +51,9 @@ A second model that judges the first one catches things a list of rules can't, s
 ## 10. The alert on refused calls reads the audit log
 
 The gateway's own request log says what was refused, but not which agent asked. The audit log of Identity-Aware Proxy names the agent and the destination, and it also covers dry run. It only does so with `ADMIN_READ` logging on, which is off by default in Google Cloud.
+
+## 11. `terraform destroy` leaves one setting behind
+
+Google won't remove the app's encryption key setting until it has erased the search index, and that takes longer than anyone wants to watch Terraform wait. So Terraform lets go of the setting without deleting it.
+
+The cost: deploying again into the same project fails until someone removes the setting by hand. A fresh project per environment avoids that.

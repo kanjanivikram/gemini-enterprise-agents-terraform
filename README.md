@@ -164,7 +164,15 @@ If nothing legitimate shows up, set `enforce_access_rules = true`, apply again a
 terraform destroy
 ```
 
-This pauses for 20 minutes on purpose: Google only lets go of the app's encryption key some time after the search index is gone.
+This takes up to half an hour, most of it for the plain-language rules if you use them.
+
+One setting stays behind in the project: the encryption key of the app. Google refuses to remove it while it's still erasing the search index, which took more than 30 minutes in the test. It costs nothing, but it blocks a second deployment in the same project. Use a new project for that, or remove the setting later:
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "X-Goog-User-Project: YOUR_PROJECT_ID" \
+  https://us-discoveryengine.googleapis.com/v1/projects/YOUR_PROJECT_ID/locations/us/cmekConfigs/default_cmek_config
+```
 
 Google Cloud keeps destroyed key versions for 30 days before it erases them, and empty key rings stay listed for good. Cancel the Gemini Enterprise plan in the console yourself.
 
@@ -253,6 +261,7 @@ Deployed into an empty project on December 26, 2026, with every layer in this RE
 | Two rules in plain language | A question that broke one was refused with its message. Other questions and a normal payout went through |
 | Alerts | 8 of 10 went off by themselves. Nobody destroyed a key or read the personal details, so those two stayed quiet |
 | A second `terraform plan` | No changes |
+| `terraform destroy` | Nothing left in the state. The key setting stays in the project, as described in [step 8](#deploy-it) |
 
 What the test turned up:
 
