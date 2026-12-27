@@ -112,7 +112,7 @@ gcloud org-policies set-policy /tmp/policy.yaml --billing-project="$(gcloud conf
 
 Open [Gemini Enterprise in the console](https://console.cloud.google.com/gemini-enterprise), accept the terms and pick an edition. This has to be a person: it's a contract. Google advertises a 30-day trial, but the console may only offer you paid plans. Give a license to each person who will use the app.
 
-You can skip this step to try the rest. The app gets created, but you can't add the agents to it. The attack tests talk to the coordinator directly and don't need a license.
+You can skip this step to try the rest. The app still gets created, but `register-agent.sh` in step 5 fails when it tries to add the agent to it. The attack tests talk to the coordinator directly and don't need a license.
 
 **4. Write your settings**
 
@@ -132,7 +132,7 @@ terraform apply                         # payout service, gateway, agents
 ../../../scripts/register-agent.sh .    # add the agent to the app, screen Google's own assistant
 ```
 
-The second `terraform apply` takes about 10 minutes. Google builds the search index in the background, which can take a few hours. Until then the policy agent says that the wordings aren't available yet.
+The second `terraform apply` takes about 10 minutes. Google builds the search index in the background. With your own key that takes [up to a few hours](#tested-on-real-google-cloud). Until then the policy agent says that the wordings aren't available yet.
 
 **6. Attack it**
 
@@ -249,6 +249,7 @@ Deployed into an empty project on December 26, 2026, with every layer in this RE
 | **A payout agent with changed code** does the same | It reaches its model and the payout tools, which refuse a payout without an assessment. Everything else is refused |
 | 40 payout requests at the same moment | The daily cap holds |
 | Approval page: no sign-in, a forged identity header, a click from another website, your own request | All refused. A payout that someone else asked for can be approved |
+| Search in the policy wordings | Works on an index with Google's own key, ready after 5 minutes. The one with your own key was still being built after 3 hours, when the test ended |
 | Two rules in plain language | A question that broke one was refused with its message. Other questions and a normal payout went through |
 | Alerts | 8 of 10 went off by themselves. Nobody destroyed a key or read the personal details, so those two stayed quiet |
 | A second `terraform plan` | No changes |
