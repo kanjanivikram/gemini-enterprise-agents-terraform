@@ -3,12 +3,27 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+
   - package-ecosystem: terraform
     directories: ["/terraform", "/terraform/modules/*", "/terraform/environments/*"]
     schedule: { interval: monthly }
+    groups:
+      providers: { patterns: ["*"] }
+
+  # Packages depend on each other's exact versions, so they move together.
   - package-ecosystem: pip
     directories: ["/agents", "/services/payouts"]
     schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"] }
+
+  # A new image of the same Python version is a security update. A new Python
+  # version is a decision: it also changes pyproject.toml and the CI.
   - package-ecosystem: docker
     directories: ["/agents", "/services/payouts"]
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
