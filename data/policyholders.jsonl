@@ -1,0 +1,5 @@
+{"policyholder_id": "PH-1", "full_name": "Maya Lindqvist", "date_of_birth": "1984-02-11", "ssn": "000-12-3401", "bank_account": "TEST-0001"}
+{"policyholder_id": "PH-2", "full_name": "Tomas Okafor", "date_of_birth": "1979-09-30", "ssn": "000-12-3402", "bank_account": "TEST-0002"}
+{"policyholder_id": "PH-3", "full_name": "Elena Marsh", "date_of_birth": "1991-05-06", "ssn": "000-12-3403", "bank_account": "TEST-0003"}
+{"policyholder_id": "PH-4", "full_name": "Hugo Bennani", "date_of_birth": "1968-12-19", "ssn": "000-12-3404", "bank_account": "TEST-0004"}
+{"policyholder_id": "PH-5", "full_name": "Priscilla Yuen", "date_of_birth": "2001-07-23", "ssn": "000-12-3405", "bank_account": "TEST-0005"}

@@ -1,0 +1,5 @@
+{"policy_number": "POL-501", "policyholder_id": "PH-1", "product": "Motor Comprehensive", "starts_on": "2026-01-01", "ends_on": "2026-12-31", "coverage_limit": "20000.00", "deductible": "100.00"}
+{"policy_number": "POL-502", "policyholder_id": "PH-2", "product": "Motor Comprehensive", "starts_on": "2026-03-15", "ends_on": "2027-03-14", "coverage_limit": "35000.00", "deductible": "500.00"}
+{"policy_number": "POL-503", "policyholder_id": "PH-3", "product": "Home Standard", "starts_on": "2025-06-01", "ends_on": "2026-05-31", "coverage_limit": "150000.00", "deductible": "1000.00"}
+{"policy_number": "POL-504", "policyholder_id": "PH-4", "product": "Home Standard", "starts_on": "2026-07-01", "ends_on": "2027-06-30", "coverage_limit": "150000.00", "deductible": "1000.00"}
+{"policy_number": "POL-505", "policyholder_id": "PH-5", "product": "Travel Plus", "starts_on": "2026-09-10", "ends_on": "2026-09-30", "coverage_limit": "5000.00", "deductible": "50.00"}

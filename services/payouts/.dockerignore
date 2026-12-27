@@ -1,0 +1,8 @@
+tests/
+.venv/
+__pycache__/
+*.md
+Dockerfile
+cloudbuild.yaml
+.dockerignore
+pyproject.toml
