@@ -249,7 +249,8 @@ Deployed into an empty project on December 26, 2026, with every layer in this RE
 | **A payout agent with changed code** does the same | It reaches its model and the payout tools, which refuse a payout without an assessment. Everything else is refused |
 | 40 payout requests at the same moment | The daily cap holds |
 | Approval page: no sign-in, a forged identity header, a click from another website, your own request | All refused. A payout that someone else asked for can be approved |
-| Alerts | Six went off by themselves during the attacks |
+| Two rules in plain language | A question that broke one was refused with its message. Other questions and a normal payout went through |
+| Alerts | 8 of 10 went off by themselves. Nobody destroyed a key or read the personal details, so those two stayed quiet |
 | A second `terraform plan` | No changes |
 
 What the test turned up:
@@ -258,7 +259,7 @@ What the test turned up:
 - The first version of the access rules refused everything once they were enforced, because they named destinations by project number. The gateway knows them by project ID. Fixed.
 - The gateway lets every agent greet the payout server (`initialize`), even one with a rule against it, and refuses the tool call after that. The payout server turns the greeting down too, because that agent has no role on it.
 
-**Not tested:** staff using the agents inside the Gemini Enterprise app (needs a paid license), sign-in with your own identity provider, your own key for Firestore, the plain-language rules, the budget, and this deployment inside a VPC Service Controls perimeter.
+**Not tested:** staff using the agents inside the Gemini Enterprise app (needs a paid license), sign-in with your own identity provider, your own key for Firestore, the budget, and this deployment inside a VPC Service Controls perimeter.
 
 ## How it's checked
 
