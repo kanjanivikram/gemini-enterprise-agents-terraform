@@ -876,9 +876,9 @@ rpds-py==2026.12.2 \
     # via
     #   jsonschema
     #   referencing
-sse-starlette==4.0.2 \
-    --hash=sha256:525f5965119cfe176966e305a54cd21ffe804df812e8d77263626c4e15859cc5 \
-    --hash=sha256:e35ab25d2e5331e7e3bdb86dff5b962561445e599f0e3877bc63721dd5d8b0d3
+sse-starlette==5.0.0 \
+    --hash=sha256:b661fdea3bca44a2f5e3c0bfdcdab74437ae2562351e65dd14322acbe27608fd \
+    --hash=sha256:de880ef8eb8e4385ef5eac4f45a6a017096635e50a18853d4b14cbf8de205695
     # via mcp
 starlette==1.11.2 \
     --hash=sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc \
