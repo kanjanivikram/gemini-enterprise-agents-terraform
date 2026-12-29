@@ -287,7 +287,7 @@ Every pull request runs these. None of them needs a Google Cloud account.
 
 - The payout rules, both web apps and all agents. The end-to-end tests run the agents over HTTP with scripted models, so they can play an agent that was taken over and does what the attacker wants
 - An attacker who controls every agent. [`test_hijacked.py`](services/payouts/tests/test_hijacked.py) sends 1,000 random attacks of up to 50 steps at the payout rules, and after each step compares what may be paid with its own table of what each claim is worth. The same attacker then has to catch six rules that are broken on purpose. On its first run it found a crash: an amount like `1e26` made the service fail without a log entry. That amount is refused and logged now
-- The payout limits and the freeze on Google's Firestore emulator, with up to 40 requests at the same moment
+- The payout limits and the freeze on Google's Firestore emulator, with up to 40 requests at the same moment. That turned up a second bug: in a rush like this, some requests crashed without a log entry. They're now told to try again later, and it's logged
 - All container images build, and none runs as root
 - `terraform fmt`, `terraform validate` on every module, and `tflint` with the Google Cloud rules
 - Unit tests with `terraform test` and mocked providers. Then `scripts/sabotage-tests.sh` weakens the controls one at a time and fails if the tests don't notice
