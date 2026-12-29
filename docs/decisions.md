@@ -57,3 +57,19 @@ The gateway's own request log says what was refused, but not which agent asked. 
 Google won't remove the app's encryption key setting until it has erased the search index, and that takes longer than anyone wants to watch Terraform wait. So Terraform lets go of the setting without deleting it.
 
 The cost: deploying again into the same project fails until someone removes the setting by hand. A fresh project per environment avoids that.
+
+## 12. The freeze is a button, not a Terraform variable
+
+An emergency stop has to work for the person who notices the problem, at the moment they notice it. Claims managers can open the approval page. They can't run Terraform, and a deployment takes minutes. So the freeze is a record in the approvals database, and the payout service looks at it on every request and every time it reports a status.
+
+Anyone who may approve can freeze, because stopping by mistake is cheap. Lifting it needs a second person, like a large payout does.
+
+Blocking an agent stays in Terraform, next to the rules it overrides. It's slower, but it changes who may do what, and that belongs in a review and in the state.
+
+The cost: one more database read per request. If that read fails, nothing is paid.
+
+## 13. An attacker that doesn't know the rules
+
+The other tests ask questions I thought of. `test_hijacked.py` sends random requests, amounts, names, approvals and freezes in random order, and checks after each step that no money moved that shouldn't have. It works out what each claim is worth from its own table and never asks the code under test.
+
+It uses stand-ins for the databases, so it can't show a race between two requests. `test_stores.py` does that, against Google's Firestore emulator.

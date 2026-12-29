@@ -46,7 +46,7 @@ sabotage "claims agent isn't refused at payouts"       $m/access-rules  's/effec
 sabotage "unregistered destinations are open"          $m/access-rules  's/destination\.is_registered == true && (destination\.agent_registry\.endpoint)/$1/'
 sabotage "a blocked agent gets through"                 $m/access-rules  's/"DENY"(\n\s+description = "Blocked)/"ALLOW"$1/'
 sabotage "the block never reaches the gateway"         terraform        's/  blocked_agents = var\.blocked_agents\n//'
-sabotage "a block in dry run looks like a block"       terraform        's/length\(var\.blocked_agents\) == 0 \|\| var\.enforce_access_rules/true/' variables.tf
+sabotage "a block in dry run looks like a block"       terraform        's/length\(var\.blocked_agents\) == 0 \|\| var\.enforce_access_rules/length(var.blocked_agents) == 0 || true/' variables.tf
 sabotage "the gateway lets calls through when it fails" $m/gateway      's/fail_open = false/fail_open = true/'
 sabotage "enforcing only logs"                         $m/gateway       's/var\.enforce \? "ENFORCED" : //'
 sabotage "agents can reach the internet"               $m/gateway       's/delete_default_routes_on_create = true/delete_default_routes_on_create = false/' network.tf

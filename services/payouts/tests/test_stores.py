@@ -89,6 +89,18 @@ def at_once(calls):
         return list(pool.map(run, calls))
 
 
+def until_everyone_has_an_answer(calls):
+    """In a rush, the database turns some requests away. Those people try again."""
+    answers = []
+    for _ in range(20):
+        results = at_once(calls)
+        answers += [result for result in results if result != "too_busy"]
+        calls = [call for call, result in zip(calls, results, strict=True) if result == "too_busy"]
+        if not calls:
+            return answers
+    raise AssertionError(f"{len(calls)} requests never got an answer")
+
+
 def counted_today():
     day = database("payouts").collection("days").document(TODAY.isoformat()).get()
     return Decimal(day.get("paid_cents")) / 100 if day.exists else Decimal(0)
@@ -96,7 +108,7 @@ def counted_today():
 
 def test_parallel_requests_cannot_beat_the_daily_cap(claims):
     servers = [server(claims) for _ in range(4)]
-    results = at_once(
+    results = until_everyone_has_an_answer(
         [
             lambda service=servers[number % 4], claim_id=f"CLM-{3001 + number}": request(
                 service, claim_id
@@ -113,9 +125,20 @@ def test_parallel_requests_cannot_beat_the_daily_cap(claims):
     assert counted_today() == 4 * 740
 
 
+def test_whoever_is_turned_away_left_nothing_behind(claims):
+    service = server(claims)
+    results = at_once(
+        [lambda n=n: request(server(claims), f"CLM-{3001 + n}", "10") for n in range(40)]
+    )
+
+    answered = [result for result in results if result != "too_busy"]
+    assert len(service._payouts.recent(100)) == len(answered) > 0
+    assert counted_today() == 10 * len(answered)
+
+
 def test_the_same_claim_asked_for_in_parallel_is_one_payout(claims):
     servers = [server(claims) for _ in range(4)]
-    results = at_once(
+    results = until_everyone_has_an_answer(
         [lambda service=servers[n % 4]: request(service, "CLM-1001") for n in range(20)]
     )
 
@@ -126,7 +149,7 @@ def test_the_same_claim_asked_for_in_parallel_is_one_payout(claims):
 
 def test_only_one_of_two_amounts_wins(claims):
     service = server(claims)
-    results = at_once(
+    results = until_everyone_has_an_answer(
         [
             lambda amount=amount: request(service, "CLM-1001", amount)
             for amount in ["100", "200", "300", "400"]

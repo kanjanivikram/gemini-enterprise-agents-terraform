@@ -41,14 +41,21 @@ The insurer, its customers and all data are invented.
 
 A refused payout also raises an alert that names the claim, the employee and the reason.
 
+## If something still goes wrong
+
+A person can freeze all payouts with one button on the approval page. That includes payouts that were approved but not paid yet. No agent can lift the freeze, and neither can the person who started it. One Terraform variable cuts off a single agent, or all four, at the gateway.
+
+[The guide](docs/emergency-stop.md) is one page: who can stop what, what to check, and how to turn it back on.
+
 ## What it builds
 
 | Layer | Controls |
 |---|---|
 | Agents | Four ADK agents on Agent Runtime, one deployment each. Every agent screens prompts, answers and tool results with Model Armor in its own code, because the setting in the app doesn't cover custom agents. If the check can't run, nothing passes |
 | Identity | One Google-issued identity per agent (SPIFFE), with roles granted to it directly. No service account keys. Staff sign-in through Google, or Workforce Identity Federation limited to one group |
+| Emergency stop | Freeze all payouts from the approval page. Block single agents, or all of them, at the gateway |
 | Security | Agent Gateway, Agent Registry, access rules down to single tools, Model Armor, a private network without a route to the internet, your own HSM keys, signed images for the payout service |
-| Monitoring | One trace per question across all agents, audit logs that name the agent, a log of every payout decision with the employee's name, 10 alerts with instructions, a dashboard, an optional budget. Prompts and answers stay out of the logs |
+| Monitoring | One trace per question across all agents, audit logs that name the agent, a log of every payout decision with the employee's name, 11 alerts with instructions, a dashboard, an optional budget. Prompts and answers stay out of the logs |
 
 ## What's in this repo
 
@@ -72,7 +79,7 @@ A refused payout also raises an alert that names the claim, the employee and the
 | `services/payouts/` | The payout tools and the approval page |
 | `data/` | Invented claims, policies and documents, including two attacks |
 | `scripts/` | Build and sign the image, add the agent to the app, attack the deployment |
-| `docs/` | [Design](docs/design.md), [threat model](docs/threat-model.md) and [decisions](docs/decisions.md) |
+| `docs/` | [Emergency stop](docs/emergency-stop.md), [design](docs/design.md), [threat model](docs/threat-model.md) and [decisions](docs/decisions.md) |
 
 ## Deploy it
 
@@ -220,6 +227,7 @@ module "claims_desk" {
 | `model` | Gemini model for all agents | `gemini-3.8-flash` |
 | `auto_approve_limit_usd` / `daily_cap_usd` | What goes through without a person | `1000` / `10000` |
 | `enforce_access_rules` | Refuse calls that no rule allows, instead of logging them | `false` |
+| `blocked_agents` | Emergency stop: agents that may reach nothing at all. Needs `enforce_access_rules` | `[]` |
 | `plain_language_rules` | Rules in plain language, checked by a second model | `[]` |
 | `private_network` / `subnet_cidr` | Agent traffic goes through your own network without internet | `true` / `10.60.0.0/26` |
 | `injection_confidence` | How sure Model Armor must be | `MEDIUM_AND_ABOVE` |
@@ -235,7 +243,7 @@ module "claims_desk" {
 ## Limits
 
 - **The employee's name is passed on by the agents, not proven by the employee.** The payout service knows for certain which agent called. It trusts that agent for the name. Someone who can change an agent's code can put another name there.
-- **Every payout here is an instruction, not a payment.** Connect your payment system to the payouts database, and let it run the same check (`is_payable` in `services/payouts/payouts/rules.py`).
+- **Every payout here is an instruction, not a payment.** Connect your payment system to the payouts database, and let it pay only what `PayoutService.status` in `services/payouts/payouts/service.py` calls `approved`, asked right before the payment. That covers the amount, the approval and a freeze.
 - **Firestore uses Google's own keys at first.** Google has to [allow your own key](https://docs.cloud.google.com/firestore/native/docs/cmek) for each project. Then set `firestore_own_key = true` before the first apply. BigQuery, Cloud Storage, the app, the agents and the registry use your key from the start.
 - **Model Armor reads text.** An instruction inside a scanned PDF or a photo isn't checked.
 - **Approvers need an account in your organization.** That's how Google's standard sign-in for the approval page works. For anyone else, set up [your own OAuth client](https://docs.cloud.google.com/iap/docs/custom-oauth-configuration).
@@ -269,6 +277,8 @@ What the test turned up:
 - The first version of the access rules refused everything once they were enforced, because they named destinations by project number. The gateway knows them by project ID. Fixed.
 - The gateway lets every agent greet the payout server (`initialize`), even one with a rule against it, and refuses the tool call after that. The payout server turns the greeting down too, because that agent has no role on it.
 
+**Added after the test:** the [emergency stop](docs/emergency-stop.md) and its alert. Automated tests cover both. Neither has run on real Google Cloud yet.
+
 **Not tested:** staff using the agents inside the Gemini Enterprise app (needs a paid license), sign-in with your own identity provider, your own key for Firestore, the budget, and this deployment inside a VPC Service Controls perimeter.
 
 ## How it's checked
@@ -276,6 +286,8 @@ What the test turned up:
 Every pull request runs these. None of them needs a Google Cloud account.
 
 - The payout rules, both web apps and all agents. The end-to-end tests run the agents over HTTP with scripted models, so they can play an agent that was taken over and does what the attacker wants
+- An attacker who controls every agent. [`test_hijacked.py`](services/payouts/tests/test_hijacked.py) sends 1,000 random attacks of up to 50 steps at the payout rules, and after each step compares what may be paid with its own table of what each claim is worth. The same attacker then has to catch six rules that are broken on purpose. On its first run it found a crash: an amount like `1e26` made the service fail without a log entry. That amount is refused and logged now
+- The payout limits and the freeze on Google's Firestore emulator, with up to 40 requests at the same moment
 - All container images build, and none runs as root
 - `terraform fmt`, `terraform validate` on every module, and `tflint` with the Google Cloud rules
 - Unit tests with `terraform test` and mocked providers. Then `scripts/sabotage-tests.sh` weakens the controls one at a time and fails if the tests don't notice

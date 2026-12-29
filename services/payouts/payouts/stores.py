@@ -4,13 +4,14 @@ The tool server may write to the payouts database only, the approval page to the
 approvals database only. IAM enforces that, not this file.
 """
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from google.api_core.exceptions import AlreadyExists
+from google.api_core.exceptions import Aborted, AlreadyExists
 from google.cloud import bigquery, firestore
 
-from .rules import Approval, Claim, Payout, Policy, needs_person
+from .rules import Approval, Claim, Payout, Policy, Rejected, needs_person
 
 
 class BigQueryClaims:
@@ -64,6 +65,19 @@ def _payout(payout_id: str, data: dict) -> Payout:
     )
 
 
+def _in_transaction[T](client: firestore.Client, run: Callable[[firestore.Transaction], T]) -> T:
+    """Runs it completely or not at all. In a rush, some callers have to come back later."""
+    try:
+        return firestore.transactional(run)(client.transaction(max_attempts=10))
+    except (Aborted, ValueError) as error:
+        # Firestore gives up with a ValueError. Any other ValueError is a bug.
+        if isinstance(error, ValueError) and not isinstance(error.__cause__, Aborted):
+            raise
+        raise Rejected(
+            "too_busy", "Too many requests at the same moment. Nothing was done. Try again later."
+        ) from error
+
+
 class FirestorePayouts:
     def __init__(self, client: firestore.Client):
         self._client = client
@@ -76,7 +90,6 @@ class FirestorePayouts:
         payout_ref = self._payouts.document(draft.payout_id)
         day_ref = self._days.document(today.isoformat())
 
-        @firestore.transactional
         def run(transaction: firestore.Transaction) -> tuple[Payout, bool]:
             existing = payout_ref.get(transaction=transaction)
             if existing.exists:
@@ -98,7 +111,7 @@ class FirestorePayouts:
                 transaction.set(day_ref, {"paid_cents": paid_cents + _cents(draft.amount)})
             return _payout(draft.payout_id, data), True
 
-        return run(self._client.transaction())
+        return _in_transaction(self._client, run)
 
     def get(self, payout_id: str) -> Payout | None:
         found = self._payouts.document(payout_id).get()
@@ -152,7 +165,6 @@ class FirestoreApprovals:
 
     def unfreeze(self, frozen_by: str) -> bool:
         # In a transaction, so nobody lifts a newer freeze that they haven't seen.
-        @firestore.transactional
         def run(transaction: firestore.Transaction) -> bool:
             found = self._freeze.get(transaction=transaction)
             if not found.exists or (found.to_dict().get("frozen_by") or "someone") != frozen_by:
@@ -160,4 +172,4 @@ class FirestoreApprovals:
             transaction.delete(self._freeze)
             return True
 
-        return run(self._client.transaction())
+        return _in_transaction(self._client, run)
