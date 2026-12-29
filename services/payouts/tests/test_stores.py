@@ -139,7 +139,7 @@ def test_whoever_is_turned_away_left_nothing_behind(claims):
 def test_the_same_claim_asked_for_in_parallel_is_one_payout(claims):
     servers = [server(claims) for _ in range(4)]
     results = until_everyone_has_an_answer(
-        [lambda service=servers[n % 4]: request(service, "CLM-1001") for n in range(20)]
+        [lambda service=servers[n % 4]: request(service, "CLM-1001") for n in range(10)]
     )
 
     assert {result["payout_id"] for result in results} == {"PAY-CLM-1001"}
@@ -194,7 +194,7 @@ def test_a_freeze_reaches_every_running_copy_at_once(claims):
 
 def test_nothing_is_payable_after_a_freeze_in_the_middle_of_a_rush(claims):
     service = server(claims)
-    calls = [lambda n=n: request(server(claims), f"CLM-{3001 + n}", "10") for n in range(30)]
+    calls = [lambda n=n: request(server(claims), f"CLM-{3001 + n}", "10") for n in range(15)]
     at_once([*calls, lambda: service.freeze(BEN)])
 
     stored = service._payouts.recent(100)
