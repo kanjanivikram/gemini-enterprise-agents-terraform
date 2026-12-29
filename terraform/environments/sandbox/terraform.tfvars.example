@@ -13,6 +13,9 @@ approvers = ["user:ben@example.com"]
 # Refuse what the access rules don't allow, once the logs look right
 # enforce_access_rules = true
 
+# Emergency stop for single agents, or for all four. See docs/emergency-stop.md
+# blocked_agents = ["payout_agent"]
+
 # Rules in plain language, checked by a second model before an agent's next step
 # plain_language_rules = [{
 #   name    = "asked-for"

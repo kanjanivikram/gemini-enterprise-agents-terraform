@@ -31,6 +31,7 @@ module "claims_desk" {
   cloud_identity       = var.cloud_identity
   plain_language_rules = var.plain_language_rules
   enforce_access_rules = var.enforce_access_rules
+  blocked_agents       = var.blocked_agents
 
   # Sandbox only: lets "terraform destroy" remove everything.
   deletion_protection  = false

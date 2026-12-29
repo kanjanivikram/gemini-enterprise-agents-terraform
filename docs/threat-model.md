@@ -40,6 +40,7 @@ For security, risk and compliance reviewers. It covers the agents, the payout se
 | Tampered container image | Images are scanned and signed. Cloud Run refuses the rest | `modules/images`, `scripts/build-image.sh` |
 | Tampered Python package | Every package is pinned with its checksum | `agents/requirements.txt`, `services/payouts/requirements.txt` |
 | A guardrail gets switched off | Alert when the gateway, an access rule or a Model Armor template changes | `modules/monitoring` |
+| An attack gets through anyway | A person freezes all payouts, or cuts agents off at the gateway. [The guide](emergency-stop.md) says who can do what | `services/payouts/payouts/service.py`, `modules/access-rules` |
 | Runaway cost | A cap on running copies per agent, a limit on data read per query, an optional budget | `modules/agents`, `agents/desk/records.py` |
 
 ## What's left
@@ -48,6 +49,8 @@ For security, risk and compliance reviewers. It covers the agents, the payout se
 2. **Tokens aren't tied to the agent's certificate.** Agent Gateway has to open the connection to read it, and Google's documentation has you turn that protection off. A token stolen from an agent works elsewhere until it expires. Inside a VPC Service Controls perimeter, it only works from inside.
 3. **Model Armor can be wrong both ways.** It misses attacks, and it can stop a harmless document. That's why nothing here depends on it alone.
 4. **An adjuster's assessment is trusted.** Whoever can write to the claims table decides what may be paid.
+5. **A hijacked agent can still pay what's due.** It can request correct payouts on open claims, up to the daily cap, before anyone notices. The cap and the freeze limit the damage.
+6. **Two approvers together can do a lot.** One can approve what the other asked for, and one can lift the other's freeze.
 
 ## Framework alignment
 

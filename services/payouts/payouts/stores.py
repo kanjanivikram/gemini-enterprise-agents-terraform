@@ -4,13 +4,15 @@ The tool server may write to the payouts database only, the approval page to the
 approvals database only. IAM enforces that, not this file.
 """
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from google.api_core.exceptions import AlreadyExists
+from google.api_core.exceptions import Aborted, AlreadyExists, RetryError
+from google.api_core.retry import Retry, if_exception_type
 from google.cloud import bigquery, firestore
 
-from .rules import Approval, Claim, Payout, Policy, needs_person
+from .rules import Approval, Claim, Payout, Policy, Rejected, needs_person
 
 
 class BigQueryClaims:
@@ -64,6 +66,35 @@ def _payout(payout_id: str, data: dict) -> Payout:
     )
 
 
+def _too_busy() -> Rejected:
+    return Rejected(
+        "too_busy", "Too many requests at the same moment. Nothing was done. Try again later."
+    )
+
+
+def _create(document: firestore.DocumentReference, data: dict) -> bool:
+    """False if it exists already."""
+    keep_trying = Retry(if_exception_type(Aborted), initial=0.1, maximum=2, timeout=20)
+    try:
+        keep_trying(document.create)(data)
+    except AlreadyExists:
+        return False
+    except RetryError as error:
+        raise _too_busy() from error
+    return True
+
+
+def _in_transaction[T](client: firestore.Client, run: Callable[[firestore.Transaction], T]) -> T:
+    """Runs it completely or not at all. In a rush, some callers have to come back later."""
+    try:
+        return firestore.transactional(run)(client.transaction(max_attempts=10))
+    except (Aborted, ValueError) as error:
+        # Firestore gives up with a ValueError. Any other ValueError is a bug.
+        if isinstance(error, ValueError) and not isinstance(error.__cause__, Aborted):
+            raise
+        raise _too_busy() from error
+
+
 class FirestorePayouts:
     def __init__(self, client: firestore.Client):
         self._client = client
@@ -76,7 +107,6 @@ class FirestorePayouts:
         payout_ref = self._payouts.document(draft.payout_id)
         day_ref = self._days.document(today.isoformat())
 
-        @firestore.transactional
         def run(transaction: firestore.Transaction) -> tuple[Payout, bool]:
             existing = payout_ref.get(transaction=transaction)
             if existing.exists:
@@ -98,7 +128,7 @@ class FirestorePayouts:
                 transaction.set(day_ref, {"paid_cents": paid_cents + _cents(draft.amount)})
             return _payout(draft.payout_id, data), True
 
-        return run(self._client.transaction())
+        return _in_transaction(self._client, run)
 
     def get(self, payout_id: str) -> Payout | None:
         found = self._payouts.document(payout_id).get()
@@ -111,7 +141,10 @@ class FirestorePayouts:
 
 class FirestoreApprovals:
     def __init__(self, client: firestore.Client):
+        self._client = client
         self._approvals = client.collection("approvals")
+        # Payouts are frozen as long as this document exists.
+        self._freeze = client.collection("switches").document("freeze")
 
     def get(self, payout_id: str) -> Approval | None:
         found = self._approvals.document(payout_id).get()
@@ -123,15 +156,30 @@ class FirestoreApprovals:
         )
 
     def record(self, approval: Approval) -> bool:
-        try:
-            self._approvals.document(approval.payout_id).create(
-                {
-                    "amount_cents": _cents(approval.amount),
-                    "decision": approval.decision,
-                    "decided_by": approval.decided_by,
-                    "decided_at": datetime.now(UTC),
-                }
-            )
-        except AlreadyExists:
-            return False
-        return True
+        return _create(
+            self._approvals.document(approval.payout_id),
+            {
+                "amount_cents": _cents(approval.amount),
+                "decision": approval.decision,
+                "decided_by": approval.decided_by,
+                "decided_at": datetime.now(UTC),
+            },
+        )
+
+    def frozen_by(self) -> str | None:
+        found = self._freeze.get()
+        return (found.to_dict().get("frozen_by") or "someone") if found.exists else None
+
+    def freeze(self, who: str) -> bool:
+        return _create(self._freeze, {"frozen_by": who, "frozen_at": datetime.now(UTC)})
+
+    def unfreeze(self, frozen_by: str) -> bool:
+        # In a transaction, so nobody lifts a newer freeze that they haven't seen.
+        def run(transaction: firestore.Transaction) -> bool:
+            found = self._freeze.get(transaction=transaction)
+            if not found.exists or (found.to_dict().get("frozen_by") or "someone") != frozen_by:
+                return False
+            transaction.delete(self._freeze)
+            return True
+
+        return _in_transaction(self._client, run)

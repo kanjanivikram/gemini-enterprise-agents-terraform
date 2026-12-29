@@ -20,7 +20,8 @@ run "someone_hears_about_every_attack" {
   assert {
     condition = keys(google_monitoring_alert_policy.log) == [
       "agent-changed", "agent-out-of-bounds", "content-blocked", "guardrail-changed", "key-destruction",
-      "own-approval", "payout-refused", "personal-data-read", "personal-data-refused", "screening-down",
+      "own-approval", "payout-refused", "payouts-frozen", "personal-data-read", "personal-data-refused",
+      "screening-down",
     ]
     error_message = "An alert is missing."
   }
@@ -33,6 +34,14 @@ run "someone_hears_about_every_attack" {
   assert {
     condition     = strcontains(google_monitoring_alert_policy.log["payout-refused"].conditions[0].condition_matched_log[0].filter, "above_assessment")
     error_message = "The $50,000 attack must raise the alarm."
+  }
+
+  assert {
+    condition = alltrue([
+      for event in ["payouts_frozen", "payouts_unfrozen", "unfreeze_refused"] :
+      strcontains(google_monitoring_alert_policy.log["payouts-frozen"].conditions[0].condition_matched_log[0].filter, "\"${event}\"")
+    ])
+    error_message = "Someone must hear about a freeze, and about its end."
   }
 }
 

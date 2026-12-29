@@ -28,6 +28,11 @@ output "approvals_url" {
   value       = try(module.payouts[0].approvals_url, null)
 }
 
+output "blocked_agents" {
+  description = "Identities that the emergency stop refuses everything."
+  value       = try(module.access_rules[0].blocked, [])
+}
+
 output "dashboard" {
   description = "Address of the dashboard."
   value       = try(module.monitoring[0].dashboard, null)
