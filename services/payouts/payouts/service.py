@@ -22,6 +22,7 @@ from .rules import (
 )
 
 WAITING = "waiting_for_approval"
+FROZEN = "frozen"
 CLAIM_ID = re.compile(r"CLM-[0-9]{4,10}")
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
@@ -49,6 +50,18 @@ class ApprovalStore(Protocol):
     def get(self, payout_id: str) -> Approval | None: ...
     def record(self, approval: Approval) -> bool:
         """Stores the decision. False if there already is one."""
+        ...
+
+    def frozen_by(self) -> str | None:
+        """Who froze payouts, or None if they aren't frozen."""
+        ...
+
+    def freeze(self, who: str) -> bool:
+        """False if payouts already are frozen."""
+        ...
+
+    def unfreeze(self, frozen_by: str) -> bool:
+        """Lifts this person's freeze. False if it isn't there anymore."""
         ...
 
 
@@ -91,6 +104,7 @@ class PayoutService:
     ) -> tuple[Payout, bool]:
         amount = parse_amount(raw_amount)
         who["amount_usd"] = str(amount)
+        self._check_not_frozen()
         if not EMAIL.fullmatch(on_behalf_of or ""):
             raise Rejected("unknown_requester", "The employee behind this request isn't known.")
         claim = self._claims.claim(claim_id) if CLAIM_ID.fullmatch(str(claim_id)) else None
@@ -114,8 +128,35 @@ class PayoutService:
         return self._describe(payout) if payout else None
 
     def waiting(self, count: int = 100) -> list[dict]:
-        described = (self._describe(payout) for payout in self._payouts.recent(count))
+        frozen = self.frozen_by() is not None
+        described = (self._describe(payout, frozen) for payout in self._payouts.recent(count))
         return [item for item in described if item["status"] == WAITING]
+
+    def frozen_by(self) -> str | None:
+        return self._approvals.frozen_by()
+
+    def freeze(self, who: str) -> None:
+        """Stops all payouts at once, including approved ones that weren't paid yet."""
+        if not self._approvals.freeze(who):
+            raise Rejected("already_frozen", "Payouts are frozen already.")
+        audit.log("payouts_frozen", "WARNING", person=who)
+
+    def unfreeze(self, who: str) -> None:
+        frozen_by = self.frozen_by()
+        if frozen_by is not None and same_person(who, frozen_by):
+            audit.log("unfreeze_refused", "WARNING", person=who)
+            raise Rejected("own_freeze", "Someone else has to lift a freeze that you started.")
+        if frozen_by is None or not self._approvals.unfreeze(frozen_by):
+            raise Rejected("not_frozen", "Payouts aren't frozen.")
+        audit.log("payouts_unfrozen", "WARNING", person=who, frozen_by=frozen_by)
+
+    def _check_not_frozen(self) -> None:
+        if self.frozen_by() is not None:
+            raise Rejected(
+                "payouts_frozen",
+                "All payouts are frozen. They continue once someone lifts the freeze on the "
+                "approval page.",
+            )
 
     def decide(self, payout_id: str, decision: str, approver: str) -> dict:
         try:
@@ -153,14 +194,18 @@ class PayoutService:
             raise Rejected("already_decided", "Someone already decided on this payout.")
         if is_payable(payout, None, self._limit):
             raise Rejected("not_waiting", "This payout doesn't need a decision.")
+        if decision == APPROVED:
+            self._check_not_frozen()
         if not self._approvals.record(Approval(payout_id, payout.amount, decision, approver)):
             raise Rejected("already_decided", "Someone already decided on this payout.")
         return payout
 
-    def _describe(self, payout: Payout) -> dict:
+    def _describe(self, payout: Payout, frozen: bool | None = None) -> dict:
+        if frozen is None:
+            frozen = self.frozen_by() is not None
         approval = self._approvals.get(payout.payout_id)
         if is_payable(payout, approval, self._limit):
-            status = APPROVED
+            status = FROZEN if frozen else APPROVED
         elif approval is not None and approval.decision == REJECTED:
             status = REJECTED
         else:

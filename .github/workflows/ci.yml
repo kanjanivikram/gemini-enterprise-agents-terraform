@@ -44,6 +44,20 @@ jobs:
         working-directory: services/payouts
         run: ../../.venv-payouts/bin/python -m pytest -q
 
+      # Real parallel requests against Google's emulator of the database.
+      - name: Payout limits and freeze under a rush
+        working-directory: services/payouts
+        env:
+          EMULATOR: https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.23.0.jar
+          SHA256: 05fc86a1b77fd2c2cb145b54a23755a48fdd990699aff2916b8d560bff55867a
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+        run: |
+          curl -sSfo "$RUNNER_TEMP/firestore.jar" "$EMULATOR"
+          echo "$SHA256  $RUNNER_TEMP/firestore.jar" | sha256sum --check
+          "$JAVA_HOME_25_X64/bin/java" -jar "$RUNNER_TEMP/firestore.jar" --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/firestore.log" 2>&1 &
+          curl -sSo /dev/null --retry 30 --retry-delay 1 --retry-connrefused "http://$FIRESTORE_EMULATOR_HOST"
+          ../../.venv-payouts/bin/python -m pytest -q tests/test_stores.py || { tail -n 50 "$RUNNER_TEMP/firestore.log"; exit 1; }
+
       # The models are scripted, so these can play agents that were taken over.
       - name: Agents, alone and together over HTTP
         working-directory: agents

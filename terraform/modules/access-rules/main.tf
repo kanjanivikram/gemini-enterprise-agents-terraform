@@ -90,6 +90,25 @@ resource "google_iam_project_access_policy" "agents" {
         expression = "destination.is_registered == true && destination.agent_registry.mcp_server.name in ${local.names["payouts"]}"
       }
     }
+
+    # The emergency stop. Unregistered destinations are closed for everyone, so this covers all.
+    dynamic "rules" {
+      for_each = length(var.blocked_agents) == 0 ? [] : [sort(var.blocked_agents)]
+      content {
+        effect      = "DENY"
+        description = "Blocked on purpose: ${join(", ", rules.value)}"
+        principals  = [for agent in rules.value : var.principals[agent]]
+
+        operation {
+          permissions = ["iap.googleapis.com/resources.egressViaIAP"]
+        }
+
+        conditions {
+          service    = "iap.googleapis.com"
+          expression = "destination.is_registered == true"
+        }
+      }
+    }
   }
 }
 

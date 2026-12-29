@@ -1,3 +1,9 @@
+variable "blocked_agents" {
+  description = "Agents that may reach nothing at all right now, not even the model."
+  type        = list(string)
+  default     = []
+}
+
 variable "destinations" {
   description = "Registry names of the destinations, from the gateway module. Any of a destination's names counts."
   type        = map(list(string))

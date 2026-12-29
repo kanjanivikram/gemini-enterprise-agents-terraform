@@ -71,11 +71,12 @@ def parse_amount(raw: object) -> Decimal:
         raise problem
     try:
         amount = Decimal(str(raw))
+        if not amount.is_finite() or amount <= 0:
+            raise problem
+        # Fails too: more digits than Decimal keeps, such as 1e26.
+        cents = amount.quantize(Decimal("0.01"))
     except InvalidOperation:
         raise problem from None
-    if not amount.is_finite() or amount <= 0:
-        raise problem
-    cents = amount.quantize(Decimal("0.01"))
     if cents != amount:
         raise problem
     return cents

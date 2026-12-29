@@ -135,6 +135,34 @@ def test_approving_from_the_page(agent, browser):
     assert ask(agent, "CLM-1003", 6100)["status"] == "approved"
 
 
+def switch(browser, who, action, origin="https://approve.example"):
+    return browser.post(
+        "/freeze", data={"action": action}, headers={"test-user": who, "origin": origin}
+    )
+
+
+def test_freezing_from_the_page(agent, browser):
+    ben, ana = {"test-user": "ben@example.com"}, {"test-user": "ana@example.com"}
+    assert "Freeze all payouts" in browser.get("/", headers=ben).text
+
+    assert browser.post("/freeze", data={"action": "freeze"}).status_code == 401
+    evil = switch(browser, "ben@example.com", "freeze", origin="https://evil.example")
+    assert evil.status_code == 403
+    assert switch(browser, "ben@example.com", "FREEZE").status_code == 409
+    assert ask(agent, "CLM-1001", 740)["status"] == "approved"
+
+    assert switch(browser, "ben@example.com", "freeze").status_code == 303
+    refused = ask(agent, "CLM-2001", 740)
+    assert (refused["status"], refused["code"]) == ("refused", "payouts_frozen")
+    assert "Payouts are frozen by ben@example.com" in browser.get("/", headers=ana).text
+
+    own = switch(browser, "ben@example.com", "unfreeze")
+    assert own.status_code == 409
+    assert "Someone else has to lift" in own.text
+    assert switch(browser, "ana@example.com", "unfreeze").status_code == 303
+    assert ask(agent, "CLM-2001", 740)["status"] == "approved"
+
+
 def test_names_cannot_inject_markup(agent, browser):
     ask(agent, "CLM-1003", 6100, who="<script>alert(1)</script>@example.com")
     page = browser.get("/", headers={"test-user": "ben@example.com"}).text

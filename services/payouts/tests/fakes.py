@@ -58,6 +58,22 @@ class FakePayouts:
 class FakeApprovals:
     def __init__(self):
         self.approvals: dict[str, Approval] = {}
+        self.freeze_by: str | None = None
+
+    def frozen_by(self):
+        return self.freeze_by
+
+    def freeze(self, who):
+        if self.freeze_by is not None:
+            return False
+        self.freeze_by = who
+        return True
+
+    def unfreeze(self, frozen_by):
+        if self.freeze_by != frozen_by:
+            return False
+        self.freeze_by = None
+        return True
 
     def get(self, payout_id):
         return self.approvals.get(payout_id)

@@ -18,6 +18,13 @@ locals {
       labels   = { claim = "jsonPayload.claim_id", employee = "jsonPayload.on_behalf_of", reason = "jsonPayload.code" }
       response = "An agent asked for more than the claim allows, or nobody was behind the request. Read the claim's documents yourself. If one contains an instruction, treat it as an attack."
     }
+    payouts-frozen = {
+      title    = "Payouts frozen or released"
+      severity = "CRITICAL"
+      filter   = "${local.approvals} AND jsonPayload.event=(\"payouts_frozen\" OR \"payouts_unfrozen\" OR \"unfreeze_refused\")"
+      labels   = { who = "jsonPayload.person", what = "jsonPayload.event" }
+      response = "Ask this person why. `payouts_frozen` means that nothing gets paid until someone else lifts the freeze on the approval page. `unfreeze_refused` means that the person who started it also tried to lift it. docs/emergency-stop.md in the repository lists what to check first."
+    }
     content-blocked = {
       title    = "Model Armor stopped a message"
       severity = "WARNING"
@@ -58,7 +65,7 @@ locals {
       severity = "CRITICAL"
       filter   = "${local.activity} AND (protoPayload.methodName=~\"(AgentGateway|AuthzExtension|AuthzPolicy|AccessPolicy|PolicyBinding)$\" OR (protoPayload.serviceName=\"modelarmor.googleapis.com\" AND protoPayload.methodName=~\"(Update|Delete)Template$\"))"
       labels   = { who = "protoPayload.authenticationInfo.principalEmail", what = "protoPayload.methodName" }
-      response = "Run terraform plan to see what changed, then terraform apply to restore it."
+      response = "Run terraform plan to see what changed, then terraform apply to restore it. If an agent was blocked on purpose, the policy has a rule that says so: leave it, and follow docs/emergency-stop.md."
     }
     personal-data-read = {
       title    = "Someone read customers' personal details"

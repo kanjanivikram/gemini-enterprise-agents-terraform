@@ -44,6 +44,9 @@ sabotage "agents can change each other"                $m/agents        's/"aipl
 sabotage "claims agent asks other agents"              $m/access-rules  's/agents     = \["coordinator"\]/agents     = ["coordinator", "claims_agent"]/'
 sabotage "claims agent isn't refused at payouts"       $m/access-rules  's/effect      = "DENY"/effect      = "ALLOW"/'
 sabotage "unregistered destinations are open"          $m/access-rules  's/destination\.is_registered == true && (destination\.agent_registry\.endpoint)/$1/'
+sabotage "a blocked agent gets through"                 $m/access-rules  's/"DENY"(\n\s+description = "Blocked)/"ALLOW"$1/'
+sabotage "the block never reaches the gateway"         terraform        's/  blocked_agents = var\.blocked_agents\n//'
+sabotage "a block in dry run looks like a block"       terraform        's/length\(var\.blocked_agents\) == 0 \|\| var\.enforce_access_rules/true/' variables.tf
 sabotage "the gateway lets calls through when it fails" $m/gateway      's/fail_open = false/fail_open = true/'
 sabotage "enforcing only logs"                         $m/gateway       's/var\.enforce \? "ENFORCED" : //'
 sabotage "agents can reach the internet"               $m/gateway       's/delete_default_routes_on_create = true/delete_default_routes_on_create = false/' network.tf
@@ -62,6 +65,7 @@ sabotage "tables are stored without your key"          $m/claims-data   's/  enc
 sabotage "staff build agents around the gateway"       $m/app           's/("no-code-agent-builder"\s+= )"FEATURE_STATE_OFF"/$1"FEATURE_STATE_ON"/'
 sabotage "any account in the company gets in"          $m/staff-sign-in 's/  attribute_condition = .*\n//'
 sabotage "nobody hears about refused payouts"          $m/monitoring    's/    payout-refused = \{.*?\n    \}\n//s'
+sabotage "nobody hears about a freeze"                 $m/monitoring    's/    payouts-frozen = \{.*?\n    \}\n//s'
 sabotage "nobody can tell which agent read what"       $m/monitoring    's/    "iap\.googleapis\.com",\n//'
 sabotage "refused calls leave no trace"                $m/monitoring    's/    log_type = "ADMIN_READ"/    log_type = "DATA_READ"/'
 

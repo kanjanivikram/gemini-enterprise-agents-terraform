@@ -225,10 +225,11 @@ module "access_rules" {
   source = "./modules/access-rules"
   count  = local.image_ready ? 1 : 0
 
-  project_id   = var.project_id
-  name_prefix  = var.name_prefix
-  destinations = module.gateway[0].destinations
-  principals   = module.agents[0].principals
+  project_id     = var.project_id
+  name_prefix    = var.name_prefix
+  destinations   = module.gateway[0].destinations
+  principals     = module.agents[0].principals
+  blocked_agents = var.blocked_agents
 }
 
 module "plain_language_rules" {

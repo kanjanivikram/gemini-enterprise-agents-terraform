@@ -34,11 +34,24 @@ th, td {{ text-align: left; padding: .6rem; border-bottom: 1px solid #dadce0 }}
 button {{ font: inherit; padding: .3rem .8rem }}
 form {{ display: inline }}
 [role=alert] {{ background: #fce8e6; padding: .6rem }}
+.stop {{ margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #dadce0 }}
 </style>
 <h1>Payout approvals</h1>
 <p>Signed in as {approver}</p>
 {notice}{content}
+<section class="stop"><h2>Emergency stop</h2>{switch}</section>
 </html>"""
+FREEZE = (
+    "<p>Stops every payout at once, including approved ones that weren't paid yet. "
+    "Someone else has to lift it.</p>"
+    '<form method="post" action="/freeze">'
+    '<button name="action" value="freeze">Freeze all payouts</button></form>'
+)
+UNFREEZE = (
+    '<p role="alert">Payouts are frozen by {who}. You can still reject what waits.</p>'
+    '<form method="post" action="/freeze">'
+    '<button name="action" value="unfreeze">Lift the freeze</button></form>'
+)
 
 
 def iap_verifier(audience: str) -> Callable[[Request], str | None]:
@@ -83,11 +96,13 @@ def _row(item: dict) -> str:
 def create_app(service: PayoutService, signed_in: Callable[[Request], str | None]) -> Starlette:
     def page(approver: str, notice: str = "", status: int = 200) -> Response:
         rows = "".join(_row(item) for item in service.waiting())
+        frozen_by = service.frozen_by()
         table = f"<table><tr><th>Payout<th>Claim<th>Amount<th>Asked by<th>Decision{rows}</table>"
         body = PAGE.format(
             approver=html.escape(approver),
             notice=f'<p role="alert">{html.escape(notice)}</p>' if notice else "",
             content=table if rows else "<p>Nothing is waiting.</p>",
+            switch=UNFREEZE.format(who=html.escape(frozen_by)) if frozen_by else FREEZE,
         )
         return HTMLResponse(body, status, SECURITY_HEADERS)
 
@@ -97,7 +112,7 @@ def create_app(service: PayoutService, signed_in: Callable[[Request], str | None
             return Response("Sign in first.", 401)
         return await run_in_threadpool(page, approver)
 
-    async def decide(request: Request) -> Response:
+    async def submit(request: Request, act: Callable[[dict, str], object]) -> Response:
         approver = await run_in_threadpool(signed_in, request)
         if not approver:
             return Response("Sign in first.", 401)
@@ -106,12 +121,27 @@ def create_app(service: PayoutService, signed_in: Callable[[Request], str | None
         if origin != request.headers.get("host"):
             return Response("This request came from another website.", 403)
         async with request.form(max_files=0, max_fields=4) as form:
-            payout_id, decision = str(form.get("payout_id")), str(form.get("decision"))
+            fields = {name: str(value) for name, value in form.items()}
         try:
-            await run_in_threadpool(service.decide, payout_id, decision, approver)
+            await run_in_threadpool(act, fields, approver)
         except Rejected as rejected:
             return await run_in_threadpool(page, approver, rejected.message, 409)
         return RedirectResponse("/", 303, SECURITY_HEADERS)
+
+    async def decide(request: Request) -> Response:
+        return await submit(
+            request,
+            lambda form, who: service.decide(form.get("payout_id"), form.get("decision"), who),
+        )
+
+    async def freeze(request: Request) -> Response:
+        def act(form: dict, who: str) -> None:
+            actions = {"freeze": service.freeze, "unfreeze": service.unfreeze}
+            if form.get("action") not in actions:
+                raise Rejected("bad_action", "Choose freeze or unfreeze.")
+            actions[form["action"]](who)
+
+        return await submit(request, act)
 
     async def healthz(_: Request) -> Response:
         return JSONResponse({"status": "ok"})
@@ -120,6 +150,7 @@ def create_app(service: PayoutService, signed_in: Callable[[Request], str | None
         routes=[
             Route("/", show),
             Route("/decide", decide, methods=["POST"]),
+            Route("/freeze", freeze, methods=["POST"]),
             Route("/healthz", healthz),
         ]
     )

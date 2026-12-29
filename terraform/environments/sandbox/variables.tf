@@ -8,6 +8,12 @@ variable "approvers" {
   type        = list(string)
 }
 
+variable "blocked_agents" {
+  description = "Emergency stop: agents that may reach nothing at all. See docs/emergency-stop.md."
+  type        = list(string)
+  default     = []
+}
+
 variable "budget" {
   description = "Warn before the month's costs pass this amount."
   type = object({

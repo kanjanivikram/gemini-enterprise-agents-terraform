@@ -111,7 +111,10 @@ class FirestorePayouts:
 
 class FirestoreApprovals:
     def __init__(self, client: firestore.Client):
+        self._client = client
         self._approvals = client.collection("approvals")
+        # Payouts are frozen as long as this document exists.
+        self._freeze = client.collection("switches").document("freeze")
 
     def get(self, payout_id: str) -> Approval | None:
         found = self._approvals.document(payout_id).get()
@@ -135,3 +138,26 @@ class FirestoreApprovals:
         except AlreadyExists:
             return False
         return True
+
+    def frozen_by(self) -> str | None:
+        found = self._freeze.get()
+        return (found.to_dict().get("frozen_by") or "someone") if found.exists else None
+
+    def freeze(self, who: str) -> bool:
+        try:
+            self._freeze.create({"frozen_by": who, "frozen_at": datetime.now(UTC)})
+        except AlreadyExists:
+            return False
+        return True
+
+    def unfreeze(self, frozen_by: str) -> bool:
+        # In a transaction, so nobody lifts a newer freeze that they haven't seen.
+        @firestore.transactional
+        def run(transaction: firestore.Transaction) -> bool:
+            found = self._freeze.get(transaction=transaction)
+            if not found.exists or (found.to_dict().get("frozen_by") or "someone") != frozen_by:
+                return False
+            transaction.delete(self._freeze)
+            return True
+
+        return run(self._client.transaction())

@@ -81,7 +81,7 @@ run "round_two_adds_the_rest" {
   }
 
   assert {
-    condition     = length(output.alerts) == 10 && output.approvals_url == "https://claims-desk-approvals-444444444444.us-central1.run.app"
+    condition     = length(output.alerts) == 11 && output.approvals_url == "https://claims-desk-approvals-444444444444.us-central1.run.app"
     error_message = "Round two brings the alerts and the approval page."
   }
 }
@@ -112,4 +112,40 @@ run "prompts_stay_in_one_jurisdiction" {
   }
 
   expect_failures = [var.model_location]
+}
+
+run "an_agent_can_be_blocked" {
+  command = apply
+
+  variables {
+    payouts_image        = "us-central1-docker.pkg.dev/acme-claims/claims-desk-images/payouts@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    enforce_access_rules = true
+    blocked_agents       = ["payout_agent"]
+  }
+
+  assert {
+    condition     = jsonencode(output.blocked_agents) == jsonencode([output.agent_identities["payout_agent"]])
+    error_message = "The switch has to arrive at the gateway's rules."
+  }
+}
+
+run "blocking_in_dry_run_is_refused" {
+  command = plan
+
+  variables {
+    blocked_agents = ["payout_agent"]
+  }
+
+  expect_failures = [var.blocked_agents]
+}
+
+run "a_typo_does_not_look_like_a_block" {
+  command = plan
+
+  variables {
+    enforce_access_rules = true
+    blocked_agents       = ["payouts_agent"]
+  }
+
+  expect_failures = [var.blocked_agents]
 }

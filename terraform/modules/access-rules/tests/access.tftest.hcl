@@ -74,3 +74,34 @@ run "payout_tools_are_for_the_payout_agent" {
     error_message = "The agent that reads outside documents must be refused, whatever other rules say."
   }
 }
+
+run "nobody_is_blocked_by_default" {
+  command = apply
+
+  assert {
+    condition     = length(output.blocked) == 0
+    error_message = "The emergency stop has to be off until someone needs it."
+  }
+}
+
+run "a_blocked_agent_reaches_nothing" {
+  command = apply
+
+  variables {
+    blocked_agents = ["policy_agent", "payout_agent"]
+  }
+
+  assert {
+    condition     = jsonencode(output.blocked) == jsonencode(["principal://pa", "principal://po"])
+    error_message = "A blocked agent must be refused at every destination, and the other agents must keep working."
+  }
+
+  # Whoever reads the policy during an incident has to see that it's no accident.
+  assert {
+    condition = contains(
+      google_iam_project_access_policy.agents.details[0].rules[*].description,
+      "Blocked on purpose: payout_agent, policy_agent",
+    )
+    error_message = "The rule has to say who is blocked."
+  }
+}

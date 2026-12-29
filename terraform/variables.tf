@@ -32,6 +32,22 @@ variable "auto_approve_limit_usd" {
   default     = 1000
 }
 
+variable "blocked_agents" {
+  description = "Emergency stop: agents that may reach nothing at all, not even the model. See docs/emergency-stop.md."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = length(setsubtract(var.blocked_agents, ["coordinator", "policy_agent", "claims_agent", "payout_agent"])) == 0
+    error_message = "Use coordinator, policy_agent, claims_agent or payout_agent."
+  }
+
+  validation {
+    condition     = length(var.blocked_agents) == 0 || var.enforce_access_rules
+    error_message = "In dry run this would block nothing. Set enforce_access_rules = true as well."
+  }
+}
+
 variable "budget" {
   description = "Warn before the month's costs pass this amount. Null sets no budget."
   type = object({

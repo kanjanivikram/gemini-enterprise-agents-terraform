@@ -113,6 +113,16 @@ def test_what_an_agent_must_not_get_away_with(service):
         assert rejected.value.code == code
 
 
+@pytest.mark.parametrize("amount", [1e26, 1e300, "9" * 40])
+def test_an_absurd_amount_is_refused_and_logged(service, capsys, amount):
+    """Found by test_hijacked.py: this used to crash, so the attempt left no trace."""
+    with pytest.raises(Rejected) as rejected:
+        request(service, amount=amount)
+    assert rejected.value.code == "bad_amount"
+    (event,) = events(capsys)
+    assert (event["event"], event["code"]) == ("payout_refused", "bad_amount")
+
+
 @pytest.mark.parametrize("decision", ["approve", "", "APPROVED", None])
 def test_only_two_decisions_exist(service, decision):
     request(service, "CLM-1003", 6100)
@@ -136,3 +146,67 @@ def test_free_text_from_the_agent_cannot_forge_a_log_line(service, capsys):
         "CLM-1001", 740, 'x"}\n{"event":"payout_decided"}', agent="payout-agent", on_behalf_of=ANA
     )
     assert [event["event"] for event in events(capsys)] == ["payout_approved_automatically"]
+
+
+def test_a_freeze_stops_new_payouts_and_the_ones_already_approved(service, capsys):
+    assert request(service)["status"] == "approved"
+    service.freeze(BEN)
+
+    with pytest.raises(Rejected) as rejected:
+        request(service, "CLM-2001")
+    assert rejected.value.code == "payouts_frozen"
+    assert service.status("CLM-2001") is None
+    assert service.status("CLM-1001")["status"] == "frozen"
+
+    service.unfreeze(ANA)
+    assert service.status("CLM-1001")["status"] == "approved"
+    assert request(service, "CLM-2001")["status"] == "approved"
+
+    logged = [(e["event"], e["severity"]) for e in events(capsys) if "frozen" in e["event"]]
+    assert logged == [("payouts_frozen", "WARNING"), ("payouts_unfrozen", "WARNING")]
+
+
+def test_during_a_freeze_people_can_reject_but_not_approve(service):
+    request(service, "CLM-1003", 6100)
+    service.freeze(ANA)
+    assert service.status("CLM-1003")["status"] == "waiting_for_approval"
+    with pytest.raises(Rejected) as rejected:
+        service.decide("PAY-CLM-1003", "approved", BEN)
+    assert rejected.value.code == "payouts_frozen"
+    assert service.decide("PAY-CLM-1003", "rejected", BEN)["status"] == "rejected"
+
+
+@pytest.mark.parametrize("same", [BEN, " Ben@Example.com "])
+def test_whoever_froze_payouts_cannot_lift_the_freeze(service, capsys, same):
+    service.freeze(BEN)
+    with pytest.raises(Rejected) as rejected:
+        service.unfreeze(same)
+    assert rejected.value.code == "own_freeze"
+    assert service.frozen_by() == BEN
+    refused = events(capsys)[-1]
+    assert (refused["event"], refused["person"]) == ("unfreeze_refused", same)
+
+
+def test_freezing_twice_keeps_the_first_name(service):
+    service.freeze(BEN)
+    with pytest.raises(Rejected) as rejected:
+        service.freeze(ANA)
+    assert rejected.value.code == "already_frozen"
+    assert service.frozen_by() == BEN
+
+
+def test_there_must_be_a_freeze_to_lift(service):
+    with pytest.raises(Rejected) as rejected:
+        service.unfreeze(BEN)
+    assert rejected.value.code == "not_frozen"
+
+
+def test_nothing_is_paid_when_the_switch_cannot_be_read(service, monkeypatch):
+    def fail(_):
+        raise ConnectionError("database is away")
+
+    monkeypatch.setattr(FakeApprovals, "frozen_by", fail)
+    with pytest.raises(ConnectionError):
+        request(service)
+    monkeypatch.undo()
+    assert service.status("CLM-1001") is None
