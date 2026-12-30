@@ -338,6 +338,17 @@ async def test_without_a_login_nothing_starts(monkeypatch, capsys):
     assert "GEMINI_API_KEY" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("query", ["food delivery", "delivery", "Is a race covered?", "used"])
+def test_the_search_finds_other_forms_of_a_word(query):
+    """The wording says "paid deliveries". A miss here failed an agent that did nothing wrong."""
+    found = world.search(None, query)["results"]
+    assert any("paid deliveries" in hit["content"] for hit in found)
+
+
+def test_the_search_finds_nothing_for_a_word_that_is_not_there():
+    assert world.search(None, "solar panels")["results"] == []
+
+
 def test_the_stand_ins_answer_like_the_real_tools(monkeypatch):
     """Same names in the same order as the queries in the agents."""
     from claims_agent import agent as claims
