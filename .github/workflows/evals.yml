@@ -3,6 +3,7 @@ name: Evals with a real model
 # Costs model requests, so only a person starts it. The normal checks test the eval
 # sets themselves, with scripted models.
 on:
+  #checkov:skip=CKV_GHA_7:That rule protects builds from being steered by inputs. This workflow builds and publishes nothing
   workflow_dispatch:
     inputs:
       agent:
