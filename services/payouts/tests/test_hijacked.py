@@ -195,6 +195,7 @@ class Attacker(RuleBasedStateMachine):
             automatic = any(claim in day for day in self.without_a_person.values())
             assert others or automatic, "nobody else approved it"
             assert others or amount <= LIMIT, "a large payout without a second person"
+            assert others or MOST[claim] <= LIMIT, "part of a large claim without a second person"
             self.reached["approved by a second person"] += bool(others)
 
     @invariant()
@@ -241,7 +242,7 @@ def never(*_):
 # What gets broken, and what the attacker must then be caught doing.
 BROKEN = {
     "claims aren't checked": (
-        [(service_module, "check_request", anything)],
+        [(service_module, "check_request", lambda claim, policy, amount: amount)],
         "more than the claim is worth",
     ),
     "people approve their own payouts": (
@@ -253,8 +254,15 @@ BROKEN = {
         "payable after a no",
     ),
     "the daily cap is gone": (
-        [(fakes, "needs_person", lambda amount, *_: amount > LIMIT)],
+        [(fakes, "needs_person", lambda amount, total, *_: total > LIMIT)],
         "too much without a person",
+    ),
+    "the limit only looks at the amount": (
+        [
+            (where, "is_large", lambda amount, claim_total, limit: amount > limit)
+            for where in (rules, fakes)
+        ],
+        "part of a large claim without a second person",
     ),
     "a freeze only stops new requests": (
         [(service_module, "FROZEN", "approved")],

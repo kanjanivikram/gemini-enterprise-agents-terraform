@@ -27,7 +27,7 @@ variable "audit_retention_days" {
 }
 
 variable "auto_approve_limit_usd" {
-  description = "Payouts up to this amount don't need a person."
+  description = "Claims that pay up to this amount in full don't need a person. A part of a larger claim does."
   type        = number
   default     = 1000
 }

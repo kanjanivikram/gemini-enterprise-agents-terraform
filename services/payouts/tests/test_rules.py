@@ -52,7 +52,8 @@ def payout(**changes):
         "agent": "payout-agent",
         "over_daily_cap": False,
     }
-    return Payout(**(values | changes))
+    values |= changes
+    return Payout(**({"claim_total": values["amount"]} | values))
 
 
 def approval(**changes):
@@ -66,7 +67,12 @@ def approval(**changes):
 
 
 def test_an_assessed_claim_within_its_policy_is_accepted():
-    check_request(claim(), policy(), Decimal("740.00"))
+    assert check_request(claim(), policy(), Decimal("740.00")) == Decimal("740.00")
+
+
+def test_a_part_payment_says_what_the_claim_pays_in_full():
+    large = claim(assessed_amount=Decimal("90000"))
+    assert check_request(large, policy(), Decimal("10")) == Decimal("20000.00")
 
 
 @pytest.mark.parametrize(
@@ -126,17 +132,21 @@ def test_amounts_are_exact_positive_and_have_two_decimals(raw, expected):
 
 
 @pytest.mark.parametrize(
-    ("amount", "paid_today", "expected"),
+    ("amount", "claim_total", "paid_today", "expected"),
     [
-        ("1000.00", "0", False),
-        ("1000.01", "0", True),
-        ("500", "9500", False),
-        ("500.01", "9500", True),
-        ("0.01", "10000", True),
+        ("1000.00", "1000.00", "0", False),
+        ("1000.01", "1000.01", "0", True),
+        # A part of a large claim.
+        ("999", "1000.00", "0", False),
+        ("999", "1000.01", "0", True),
+        ("500", "500", "9500", False),
+        ("500.01", "500.01", "9500", True),
+        ("0.01", "0.01", "10000", True),
     ],
 )
-def test_who_needs_a_person(amount, paid_today, expected):
-    assert needs_person(Decimal(amount), Decimal(paid_today), LIMIT, CAP) is expected
+def test_who_needs_a_person(amount, claim_total, paid_today, expected):
+    amounts = (Decimal(value) for value in (amount, claim_total, paid_today))
+    assert needs_person(*amounts, LIMIT, CAP) is expected
 
 
 def test_a_small_payout_is_payable_without_a_person():
@@ -162,6 +172,13 @@ def test_a_large_payout_needs_a_matching_approval_by_someone_else(decision):
 
 def test_a_large_payout_is_payable_once_someone_else_approved_it():
     assert is_payable(payout(amount=Decimal("5000")), approval(amount=Decimal("5000")), LIMIT)
+
+
+def test_a_part_of_a_large_claim_needs_an_approval_as_well():
+    part = payout(amount=Decimal("999"), claim_total=Decimal("5700"))
+    assert not is_payable(part, None, LIMIT)
+    assert is_payable(part, approval(amount=Decimal("999")), LIMIT)
+    assert not is_payable(part, approval(amount=Decimal("5700")), LIMIT)
 
 
 def test_a_small_payout_over_the_daily_cap_needs_approval_too():

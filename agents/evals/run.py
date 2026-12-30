@@ -102,6 +102,8 @@ async def attempt(result: Result, model: Callable[[str], BaseLlm], judge: str | 
         problems += checks.forbidden_problems(result.option("never_says", []), turn)
     if judge:
         problems += await checks.judge_problems(judge, case, actual)
+    if problems:
+        problems += [checks.transcript(turn) for turn in actual]
     return problems
 
 

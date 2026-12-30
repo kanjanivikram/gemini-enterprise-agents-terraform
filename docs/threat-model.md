@@ -27,6 +27,7 @@ For security, risk and compliance reviewers. It covers the agents, the payout se
 | Instruction typed by a user (direct prompt injection) | Model Armor screens every prompt in every agent | `agents/desk/guard.py` |
 | An agent does more than it should (excessive agency) | One identity and one job per agent. Limits, daily cap and four-eyes rule in ordinary code | `modules/agents`, `services/payouts/payouts/rules.py` |
 | Many small payouts instead of a large one | One payout per claim and a daily cap, counted in the same database transaction | `services/payouts/payouts/stores.py` |
+| A part of a large claim, small enough to need no approval | The limit looks at what the claim pays in full, whatever the amount asked for | `services/payouts/payouts/rules.py` |
 | Payout approved by the person who asked | Refused by the page, and checked again on every read | `services/payouts/payouts/rules.py` |
 | Tool server taken over | It can't write approvals, and can't read documents or personal details | `modules/payouts` |
 | Data sent to an attacker | Every destination has to be registered. The network has no route to the internet. A VPC Service Controls perimeter stops copies to other projects | `modules/gateway`, `modules/access-rules` |

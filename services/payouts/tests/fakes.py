@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
-from payouts.rules import Approval, Claim, Payout, Policy, needs_person
+from payouts.rules import Approval, Claim, Payout, Policy, is_large, needs_person
 
 
 class FakeClaims:
@@ -41,8 +41,9 @@ class FakePayouts:
         if draft.payout_id in self.payouts:
             return self.payouts[draft.payout_id], False
         paid = self.totals.get(today, Decimal(0))
-        waits = needs_person(draft.amount, paid, limit, daily_cap)
-        payout = replace(draft, over_daily_cap=waits and draft.amount <= limit)
+        waits = needs_person(draft.amount, draft.claim_total, paid, limit, daily_cap)
+        large = is_large(draft.amount, draft.claim_total, limit)
+        payout = replace(draft, over_daily_cap=waits and not large)
         if not waits:
             self.totals[today] = paid + draft.amount
         self.payouts[payout.payout_id] = payout

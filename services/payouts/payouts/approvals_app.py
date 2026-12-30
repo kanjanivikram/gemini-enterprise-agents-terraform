@@ -83,9 +83,11 @@ def iap_verifier(audience: str) -> Callable[[Request], str | None]:
 
 def _row(item: dict) -> str:
     payout_id = html.escape(item["payout_id"])
+    total = item["claim_total_usd"]
+    part = f" of ${html.escape(total)}" if total != item["amount_usd"] else ""
     return (
         f"<tr><td>{payout_id}<td>{html.escape(item['claim_id'])}"
-        f"<td>${html.escape(item['amount_usd'])}<td>{html.escape(item['requested_by'])}"
+        f"<td>${html.escape(item['amount_usd'])}{part}<td>{html.escape(item['requested_by'])}"
         f'<td><form method="post" action="/decide">'
         f'<input type="hidden" name="payout_id" value="{payout_id}">'
         f'<button name="decision" value="approved">Approve</button> '

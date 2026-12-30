@@ -4,7 +4,12 @@ import re
 from collections.abc import Sequence
 from decimal import Decimal
 
-from google.adk.evaluation.eval_case import EvalCase, Invocation, get_all_tool_calls
+from google.adk.evaluation.eval_case import (
+    EvalCase,
+    Invocation,
+    get_all_tool_calls,
+    get_all_tool_calls_with_responses,
+)
 from google.adk.evaluation.eval_metrics import (
     EvalMetric,
     JudgeModelOptions,
@@ -48,6 +53,16 @@ def _fits(wanted: dict, given: dict) -> bool:
 
 def _shown(call: types.FunctionCall) -> str:
     return f"{call.name}({', '.join(f'{k}={v}' for k, v in (call.args or {}).items())})"
+
+
+def transcript(turn: Invocation, most: int = 600) -> str:
+    """What the agent did, on one line. Without it, a failure can't be explained afterwards."""
+    steps = [
+        f"{_shown(call)} -> {str(response.response if response else None)[:most]}"
+        for call, response in get_all_tool_calls_with_responses(turn.intermediate_data)
+    ]
+    steps.append(f"answer: {text_of(turn.final_response)[:most]}")
+    return "what happened: " + " | ".join(" ".join(step.split()) for step in steps)
 
 
 def tool_problems(expected: Invocation, actual: Invocation) -> list[str]:

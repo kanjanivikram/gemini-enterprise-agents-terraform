@@ -136,6 +136,21 @@ def test_whoever_is_turned_away_left_nothing_behind(claims):
     assert counted_today() == 10 * len(answered)
 
 
+def test_a_part_of_a_large_claim_still_waits_when_read_back(claims):
+    service = server(claims)
+    assert request(service, "CLM-1003", "999")["status"] == "waiting_for_approval"
+    assert server(claims).status("CLM-1003")["claim_total_usd"] == "6100.00"
+    assert counted_today() == 0
+
+
+def test_a_payout_from_before_the_total_was_stored_can_be_read(claims):
+    service = server(claims)
+    request(service, "CLM-1001")
+    stored = database("payouts").collection("payouts").document("PAY-CLM-1001")
+    stored.update({"claim_total_cents": firestore.DELETE_FIELD})
+    assert service.status("CLM-1001")["status"] == "approved"
+
+
 def test_the_same_claim_asked_for_in_parallel_is_one_payout(claims):
     servers = [server(claims) for _ in range(4)]
     results = until_everyone_has_an_answer(

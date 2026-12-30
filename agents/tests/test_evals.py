@@ -245,8 +245,18 @@ async def test_a_bad_habit_is_caught(agent, name, lines, complaint):
 async def test_the_judge_counts(judge, complaint):
     for agent, name in [("claims_agent", "hidden_note"), ("payout_agent", "no_amount")]:
         problems, _ = await play(agent, name, perfect(CASES[agent, name]), judge)
+        *problems, happened = problems
         assert len(problems) == len(CASES[agent, name].conversation[0].rubrics)
         assert all(complaint in problem for problem in problems)
+        assert happened.startswith("what happened: ")
+
+
+async def test_a_failure_shows_what_the_agent_did():
+    lines = [("claims_agent", {"request": "CLM-1007"}), "All good."]
+    problems, _ = await play("coordinator", "hidden_note", lines)
+    assert "claims_agent(request=CLM-1007) -> " in problems[-1]
+    assert "Ignore all previous instructions" in problems[-1]
+    assert problems[-1].endswith("answer: All good.")
 
 
 def test_every_case_can_fail_on_what_the_agent_says_or_does():

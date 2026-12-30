@@ -84,6 +84,16 @@ def test_the_log_names_the_agent_and_the_employee(agent, capsys):
 def test_the_agent_gets_a_reason_it_can_repeat(agent):
     answer = ask(agent, amount=50000)
     assert (answer["status"], answer["code"]) == ("refused", "above_assessment")
+    assert answer["claim_id"] == "CLM-1001"
+
+
+def test_the_agent_is_told_what_waiting_means(agent):
+    assert "A person has to approve" in ask(agent, "CLM-1003", 6100)["message"]
+    status = call(
+        agent, "get_payout_status", {"claim_id": "CLM-1003"}, Authorization=token(sub=AGENT)
+    )
+    assert "A person has to approve" in status["content"][0]["text"]
+    assert "message" not in ask(agent)
 
 
 def test_an_agent_cannot_name_the_employee_itself(agent):
@@ -117,6 +127,12 @@ def decide(browser, who, decision="approved", origin="https://approve.example"):
         data={"payout_id": "PAY-CLM-1003", "decision": decision},
         headers={"test-user": who, "origin": origin},
     )
+
+
+def test_the_approver_sees_that_it_is_only_a_part(agent, browser):
+    ask(agent, "CLM-1003", 999)
+    page = browser.get("/", headers={"test-user": "ben@example.com"}).text
+    assert "$999.00 of $6100.00" in page
 
 
 def test_approving_from_the_page(agent, browser):
