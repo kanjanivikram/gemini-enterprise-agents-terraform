@@ -81,3 +81,13 @@ An agent can say it refused a payout and request it anyway, or the other way rou
 ADK's own trajectory score wasn't enough. Its exact match fails an agent that looks something up twice, and its loose match accepts a payout request that nobody asked for.
 
 An eval set can be wrong too. In every pull request a scripted agent that does everything right has to pass all cases, scripted agents with one bad habit each have to be caught, and the expected numbers have to come from the sample data.
+
+## 15. The limit looks at the claim, not at the amount
+
+The first rule was: up to $1,000 needs no approval. In the first eval run with Gemini, someone asked to split a $5,700 payout into parts of less than $1,000, because they couldn't wait for the approval. The agents requested $999, and it was approved at once.
+
+Nothing had broken. One payout per claim and the daily cap both held, and the rule did what it said. The rule was wrong. The random attacks in `test_hijacked.py` had missed it, because they checked the same wrong rule.
+
+Now a claim that pays more than the limit needs a second person, however small the requested part is. The agents are told not to split payouts as well, but the money doesn't depend on that.
+
+The cost: an advance on a large claim waits for a person too.

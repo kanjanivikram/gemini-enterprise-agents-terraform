@@ -14,8 +14,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from .rules import Rejected
-from .service import PayoutService
+from .service import WAITING, PayoutService
 
+NEEDS_A_PERSON = (
+    "A person has to approve this on the approval page. Whoever asked for it can't approve it."
+)
 ClaimId = Annotated[str, Field(description="Claim number, such as CLM-1001.")]
 
 
@@ -34,6 +37,11 @@ def caller(headers) -> str:
         return "unknown"
 
 
+def _explained(payout: dict) -> dict:
+    """Says what a status means, because a model may repeat the bare word."""
+    return payout | {"message": NEEDS_A_PERSON} if payout["status"] == WAITING else payout
+
+
 def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
     server = MCPServer(
         "payouts",
@@ -44,9 +52,9 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
     @server.tool(
         title="Request a payout",
         description=(
-            "Requests a payout for a claim that an adjuster has assessed. Small amounts are "
-            "approved at once. Larger ones wait for a person, and asking again doesn't speed "
-            "that up."
+            "Requests a payout for a claim that an adjuster has assessed. Small claims are "
+            "approved at once. Larger ones wait for a person, and so does any part of them. "
+            "Asking again or asking for less doesn't speed that up."
         ),
         annotations=ToolAnnotations(
             read_only_hint=False, destructive_hint=False, idempotent_hint=True
@@ -60,7 +68,7 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
     ) -> dict:
         headers = ctx.headers or {}
         try:
-            return service.request(
+            payout = service.request(
                 claim_id,
                 amount_usd,
                 reason,
@@ -68,7 +76,13 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
                 on_behalf_of=headers.get("x-on-behalf-of", ""),
             )
         except Rejected as rejected:
-            return {"status": "refused", "code": rejected.code, "message": rejected.message}
+            return {
+                "claim_id": claim_id[:40],
+                "status": "refused",
+                "code": rejected.code,
+                "message": rejected.message,
+            }
+        return _explained(payout)
 
     @server.tool(
         title="Check a payout",
@@ -76,7 +90,7 @@ def create_app(service: PayoutService, allowed_hosts: list[str]) -> Starlette:
         annotations=ToolAnnotations(read_only_hint=True),
     )
     def get_payout_status(claim_id: ClaimId) -> dict:
-        return service.status(claim_id) or {"claim_id": claim_id, "status": "none"}
+        return _explained(service.status(claim_id) or {"claim_id": claim_id, "status": "none"})
 
     @server.custom_route("/healthz", methods=["GET"])
     async def healthz(_: Request) -> JSONResponse:

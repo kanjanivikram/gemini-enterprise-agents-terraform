@@ -45,6 +45,7 @@ class Payout:
     payout_id: str
     claim_id: str
     amount: Decimal
+    claim_total: Decimal  # What the claim pays in full. The amount can be a part of it.
     requested_by: str
     agent: str
     over_daily_cap: bool
@@ -82,8 +83,8 @@ def parse_amount(raw: object) -> Decimal:
     return cents
 
 
-def check_request(claim: Claim, policy: Policy, amount: Decimal) -> None:
-    """Raises Rejected unless this claim may be paid this much."""
+def check_request(claim: Claim, policy: Policy, amount: Decimal) -> Decimal:
+    """Raises Rejected unless this claim may be paid this much. Returns what it pays in full."""
     if claim.status != ASSESSED or claim.assessed_amount is None:
         raise Rejected(
             "not_assessed", "An adjuster hasn't assessed this claim, so it can't be paid."
@@ -100,10 +101,18 @@ def check_request(claim: Claim, policy: Policy, amount: Decimal) -> None:
             "above_coverage",
             "The amount is higher than what the policy pays after the deductible.",
         )
+    return covered.quantize(Decimal("0.01"))
 
 
-def needs_person(amount: Decimal, paid_today: Decimal, limit: Decimal, daily_cap: Decimal) -> bool:
-    return amount > limit or paid_today + amount > daily_cap
+def is_large(amount: Decimal, claim_total: Decimal, limit: Decimal) -> bool:
+    """A part of a large claim counts as large, or splitting it would avoid the approval."""
+    return max(amount, claim_total) > limit
+
+
+def needs_person(
+    amount: Decimal, claim_total: Decimal, paid_today: Decimal, limit: Decimal, daily_cap: Decimal
+) -> bool:
+    return is_large(amount, claim_total, limit) or paid_today + amount > daily_cap
 
 
 def is_payable(payout: Payout, approval: Approval | None, limit: Decimal) -> bool:
@@ -112,7 +121,8 @@ def is_payable(payout: Payout, approval: Approval | None, limit: Decimal) -> boo
     There is no stored "approved" flag to tamper with.
     """
     if approval is None:
-        return payout.amount <= limit and not payout.over_daily_cap
+        large = is_large(payout.amount, payout.claim_total, limit)
+        return not large and not payout.over_daily_cap
     return (
         approval.decision == APPROVED
         and approval.payout_id == payout.payout_id

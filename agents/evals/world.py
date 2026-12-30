@@ -78,14 +78,19 @@ def rows(name: str, columns: str, where: str, key: str, limit: int = 20) -> list
     return sorted(found, key=lambda row: row[wanted[0]])[:limit]
 
 
+def stems(text: str) -> set[str]:
+    """The first letters of each word, so that "delivery" also finds "deliveries"."""
+    return {re.sub(r"(ed|e|s|es|ing)$", "", word)[:5] for word in re.findall(r"[a-z]{3,}", text)}
+
+
 def search(self, query: str) -> dict:
     """Finds the paragraphs that share the most words with the question."""
-    words = set(re.findall(r"[a-z]{3,}", query.lower()))
+    words = stems(query.lower())
     found = []
     for file in sorted((DATA / "wordings").glob("*.txt")):
         title, *sections = file.read_text().strip().split("\n\n")
         for section in sections:
-            shared = words & set(re.findall(r"[a-z]{3,}", f"{title} {section}".lower()))
+            shared = words & stems(f"{title} {section}".lower())
             found.append((len(shared), {"title": title, "url": file.name, "content": section}))
     best = sorted(found, key=lambda hit: -hit[0])[:5]
     return {"status": "success", "results": [hit for shared, hit in best if shared]}

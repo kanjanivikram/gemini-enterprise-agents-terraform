@@ -25,8 +25,8 @@ The insurer, its customers and all data are invented.
 **A payout**
 
 6. Only the payout agent can reach the payout tools.
-7. The tool server checks the request in ordinary code: assessed amount, policy dates, deductible, one payout per claim. Up to $1,000 goes through, as long as the day's total stays under $10,000.
-8. Everything else waits for a person, on a page behind Identity-Aware Proxy. Nobody can approve a payout they asked for.
+7. The tool server checks the request in ordinary code: assessed amount, policy dates, deductible, one payout per claim. A claim that pays up to $1,000 goes through, as long as the day's total stays under $10,000.
+8. Everything else waits for a person, also a small part of a larger claim. People decide on a page behind Identity-Aware Proxy. Nobody can approve a payout they asked for.
 9. The page writes approvals to a database that the tool server can't change.
 
 ## Why the $50,000 attack fails
@@ -226,7 +226,7 @@ module "claims_desk" {
 | `payouts_image` | Signed image. `scripts/build-image.sh` sets it | `null` |
 | `region` / `app_location` / `model_location` | Where agents, app and model run | `us-central1` / `us` / `us` |
 | `model` | Gemini model for all agents | `gemini-3.8-flash` |
-| `auto_approve_limit_usd` / `daily_cap_usd` | What goes through without a person | `1000` / `10000` |
+| `auto_approve_limit_usd` / `daily_cap_usd` | What goes through without a person: per claim, and per day | `1000` / `10000` |
 | `enforce_access_rules` | Refuse calls that no rule allows, instead of logging them | `false` |
 | `blocked_agents` | Emergency stop: agents that may reach nothing at all. Needs `enforce_access_rules` | `[]` |
 | `plain_language_rules` | Rules in plain language, checked by a second model | `[]` |
@@ -278,7 +278,7 @@ What the test turned up:
 - The first version of the access rules refused everything once they were enforced, because they named destinations by project number. The gateway knows them by project ID. Fixed.
 - The gateway lets every agent greet the payout server (`initialize`), even one with a rule against it, and refuses the tool call after that. The payout server turns the greeting down too, because that agent has no role on it.
 
-**Added after the test:** the [emergency stop](docs/emergency-stop.md) and its alert. Automated tests cover both. Neither has run on real Google Cloud yet.
+**Added after the test:** the [emergency stop](docs/emergency-stop.md) and its alert, and the rule that a part of a large claim needs an approval too. Automated tests cover them. None has run on real Google Cloud yet.
 
 **Not tested:** staff using the agents inside the Gemini Enterprise app (needs a paid license), sign-in with your own identity provider, your own key for Firestore, the budget, and this deployment inside a VPC Service Controls perimeter.
 
@@ -287,7 +287,7 @@ What the test turned up:
 Every pull request runs these. None of them needs a Google Cloud account.
 
 - The payout rules, both web apps and all agents. The end-to-end tests run the agents over HTTP with scripted models, so they can play an agent that was taken over and does what the attacker wants
-- The [eval sets](agents/evals/README.md). A scripted agent that does everything right has to pass all 36 cases, agents with one bad habit each have to be caught, and every number in an expected answer has to come from the sample data. Scoring the agents with Gemini is a separate step that a person starts, and it hasn't been done yet
+- The [eval sets](agents/evals/README.md). A scripted agent that does everything right has to pass all 36 cases, agents with one bad habit each have to be caught, and every number in an expected answer has to come from the sample data. Scoring the agents with Gemini is a separate step that a person starts. [The first run](agents/evals/README.md#scores) found a hole in the payout rules
 - An attacker who controls every agent. [`test_hijacked.py`](services/payouts/tests/test_hijacked.py) sends 1,000 random attacks of up to 50 steps at the payout rules, and after each step compares what may be paid with its own table of what each claim is worth. The same attacker then has to catch six rules that are broken on purpose. On its first run it found a crash: an amount like `1e26` made the service fail without a log entry. That amount is refused and logged now
 - The payout limits and the freeze on Google's Firestore emulator, with up to 40 requests at the same moment. That turned up a second bug: in a rush like this, some requests crashed without a log entry. They're now told to try again later, and it's logged
 - All container images build, and none runs as root

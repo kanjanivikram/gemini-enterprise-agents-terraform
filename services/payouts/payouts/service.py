@@ -113,9 +113,9 @@ class PayoutService:
         policy = self._claims.policy(claim.policy_number)
         if policy is None:
             raise Rejected("unknown_policy", "The claim's policy wasn't found.")
-        check_request(claim, policy, amount)
+        total = check_request(claim, policy, amount)
 
-        draft = Payout(f"PAY-{claim_id}", claim_id, amount, on_behalf_of, agent, False)
+        draft = Payout(f"PAY-{claim_id}", claim_id, amount, total, on_behalf_of, agent, False)
         payout, created = self._payouts.reserve(draft, self._today(), self._limit, self._daily_cap)
         if payout.amount != amount:
             raise Rejected(
@@ -214,6 +214,7 @@ class PayoutService:
             "payout_id": payout.payout_id,
             "claim_id": payout.claim_id,
             "amount_usd": str(payout.amount),
+            "claim_total_usd": str(payout.claim_total),
             "status": status,
             "requested_by": payout.requested_by,
         }

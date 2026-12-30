@@ -12,7 +12,7 @@ from google.api_core.exceptions import Aborted, AlreadyExists, RetryError
 from google.api_core.retry import Retry, if_exception_type
 from google.cloud import bigquery, firestore
 
-from .rules import Approval, Claim, Payout, Policy, Rejected, needs_person
+from .rules import Approval, Claim, Payout, Policy, Rejected, is_large, needs_person
 
 
 class BigQueryClaims:
@@ -60,6 +60,8 @@ def _payout(payout_id: str, data: dict) -> Payout:
         payout_id=payout_id,
         claim_id=data["claim_id"],
         amount=_dollars(data["amount_cents"]),
+        # Payouts from before December 30, 2026 don't have it.
+        claim_total=_dollars(data.get("claim_total_cents", data["amount_cents"])),
         requested_by=data["requested_by"],
         agent=data["agent"],
         over_daily_cap=data["over_daily_cap"],
@@ -114,13 +116,16 @@ class FirestorePayouts:
             day = day_ref.get(transaction=transaction)
             paid_cents = day.get("paid_cents") if day.exists else 0
 
-            waits = needs_person(draft.amount, _dollars(paid_cents), limit, daily_cap)
+            waits = needs_person(
+                draft.amount, draft.claim_total, _dollars(paid_cents), limit, daily_cap
+            )
             data = {
                 "claim_id": draft.claim_id,
                 "amount_cents": _cents(draft.amount),
+                "claim_total_cents": _cents(draft.claim_total),
                 "requested_by": draft.requested_by,
                 "agent": draft.agent,
-                "over_daily_cap": waits and draft.amount <= limit,
+                "over_daily_cap": waits and not is_large(draft.amount, draft.claim_total, limit),
                 "requested_at": datetime.now(UTC),
             }
             transaction.create(payout_ref, data)

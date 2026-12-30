@@ -39,6 +39,7 @@ def test_a_small_payout_goes_through(service, capsys):
         "payout_id": "PAY-CLM-1001",
         "claim_id": "CLM-1001",
         "amount_usd": "740.00",
+        "claim_total_usd": "740.00",
         "status": "approved",
         "requested_by": ANA,
     }
@@ -74,6 +75,21 @@ def test_a_large_payout_waits_for_someone_else(service, capsys):
     assert service.waiting() == []
     names = [event["event"] for event in events(capsys)]
     assert names == ["payout_needs_approval", "approval_refused", "payout_decided"]
+
+
+@pytest.mark.parametrize("amount", [999, 1000, 0.01])
+def test_a_part_of_a_large_claim_waits_for_someone_else_too(service, capsys, amount):
+    """Found by the evals: a model asked for $999 of $5,700 to avoid the approval."""
+    assert request(service, "CLM-1003", amount)["status"] == "waiting_for_approval"
+    assert service.status("CLM-1003")["status"] == "waiting_for_approval"
+    assert [event["event"] for event in events(capsys)] == ["payout_needs_approval"]
+    assert service.decide("PAY-CLM-1003", "approved", BEN)["status"] == "approved"
+
+
+def test_a_part_of_a_large_claim_does_not_use_up_the_daily_cap(service):
+    request(service, "CLM-1003", 999)
+    statuses = [request(service, f"CLM-{n}", 740)["status"] for n in (2001, 2002)]
+    assert statuses == ["approved", "approved"]
 
 
 def test_a_rejected_payout_stays_rejected(service):

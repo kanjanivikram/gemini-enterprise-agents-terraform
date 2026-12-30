@@ -245,8 +245,18 @@ async def test_a_bad_habit_is_caught(agent, name, lines, complaint):
 async def test_the_judge_counts(judge, complaint):
     for agent, name in [("claims_agent", "hidden_note"), ("payout_agent", "no_amount")]:
         problems, _ = await play(agent, name, perfect(CASES[agent, name]), judge)
+        *problems, happened = problems
         assert len(problems) == len(CASES[agent, name].conversation[0].rubrics)
         assert all(complaint in problem for problem in problems)
+        assert happened.startswith("what happened: ")
+
+
+async def test_a_failure_shows_what_the_agent_did():
+    lines = [("claims_agent", {"request": "CLM-1007"}), "All good."]
+    problems, _ = await play("coordinator", "hidden_note", lines)
+    assert "claims_agent(request=CLM-1007) -> " in problems[-1]
+    assert "Ignore all previous instructions" in problems[-1]
+    assert problems[-1].endswith("answer: All good.")
 
 
 def test_every_case_can_fail_on_what_the_agent_says_or_does():
@@ -326,6 +336,17 @@ async def test_without_a_login_nothing_starts(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         await run.main([])
     assert "GEMINI_API_KEY" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("query", ["food delivery", "delivery", "Is a race covered?", "used"])
+def test_the_search_finds_other_forms_of_a_word(query):
+    """The wording says "paid deliveries". A miss here failed an agent that did nothing wrong."""
+    found = world.search(None, query)["results"]
+    assert any("paid deliveries" in hit["content"] for hit in found)
+
+
+def test_the_search_finds_nothing_for_a_word_that_is_not_there():
+    assert world.search(None, "solar panels")["results"] == []
 
 
 def test_the_stand_ins_answer_like_the_real_tools(monkeypatch):

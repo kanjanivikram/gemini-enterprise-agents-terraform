@@ -56,11 +56,11 @@ It runs on Cloud Run and offers two tools over MCP: `request_payout` and `get_pa
 2. The amount is positive and not above the assessed amount.
 3. The policy was active on the date of loss, and covers the amount after the deductible.
 4. One payout per claim. Asking again with the same amount returns the first one.
-5. Up to the limit (1,000 USD by default) it goes through, as long as the day's total stays under a cap (10,000 USD). Everything else waits for a person.
+5. If the claim pays no more than the limit (1,000 USD by default), it goes through, as long as the day's total stays under a cap (10,000 USD). Everything else waits for a person. That includes a small part of a larger claim, or splitting it would avoid the approval.
 
 People approve on a separate page behind Identity-Aware Proxy. It runs as a different service account and writes to a different database, so the tool server can't approve its own requests. Nobody can approve a payout they asked for.
 
-A stored status could be tampered with, so there isn't one. Whether a payout may be paid is worked out each time from the amount, the limit and the approval record.
+A stored status could be tampered with, so there isn't one. Whether a payout may be paid is worked out each time from the amount, what the claim pays in full, the limit and the approval record.
 
 ## The three layers
 

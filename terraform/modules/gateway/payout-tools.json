@@ -6,7 +6,7 @@
         "idempotentHint": true,
         "readOnlyHint": false
       },
-      "description": "Requests a payout for a claim that an adjuster has assessed. Small amounts are approved at once. Larger ones wait for a person, and asking again doesn't speed that up.",
+      "description": "Requests a payout for a claim that an adjuster has assessed. Small claims are approved at once. Larger ones wait for a person, and so does any part of them. Asking again or asking for less doesn't speed that up.",
       "inputSchema": {
         "properties": {
           "claim_id": {
