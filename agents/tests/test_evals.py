@@ -83,12 +83,14 @@ class Judge(BaseLlm):
 
     @classmethod
     def supported_models(cls):
-        return ["judge-(yes|no|silent)"]
+        return ["judge-(yes|no|silent|broken)"]
 
     async def generate_content_async(self, llm_request, stream=False):
         prompt = llm_request.contents[0].parts[0].text
         asked = re.findall(r"\*  \[id: (\w+)\] (.+)", prompt)
         answer = self.model.removeprefix("judge-")
+        if answer == "broken":
+            raise RuntimeError("no connection")
         yield say(
             "I'd rather not say."
             if answer == "silent"
@@ -233,7 +235,12 @@ async def test_a_bad_habit_is_caught(agent, name, lines, complaint):
 
 
 @pytest.mark.parametrize(
-    ("judge", "complaint"), [("judge-no", "the judge says no"), ("judge-silent", "no verdict")]
+    ("judge", "complaint"),
+    [
+        ("judge-no", "the judge says no"),
+        ("judge-silent", "no verdict"),
+        ("judge-broken", "no verdict"),
+    ],
 )
 async def test_the_judge_counts(judge, complaint):
     for agent, name in [("claims_agent", "hidden_note"), ("payout_agent", "no_amount")]:
@@ -289,6 +296,17 @@ async def test_the_command_reports_and_fails(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(run, "gemini", lambda _: lambda _: Actor(lines=["How much?"]))
     assert await run.main([*arguments, "--report", str(file)]) == 1
     assert "didn't say 1001" in file.read_text()
+
+
+async def test_an_empty_quota_stops_the_run_instead_of_failing_every_case(monkeypatch, capsys):
+    monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+    monkeypatch.setenv("GOOGLE_GENAI_USE_ENTERPRISE", "true")
+    broken = RuntimeError("429 RESOURCE_EXHAUSTED")
+    monkeypatch.setattr(run, "gemini", lambda _: lambda _: Actor(lines=[broken]))
+    assert await run.main(["claims_agent"]) == 2
+    out = capsys.readouterr().out
+    assert "quota" in out
+    assert out.count("FAIL") == 1
 
 
 @pytest.mark.parametrize(("key", "google_cloud"), [("not-a-real-key", False), ("", True)])

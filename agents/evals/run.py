@@ -32,6 +32,7 @@ from google.genai import types
 from evals import checks, world
 
 SETS = ("claims_agent", "policy_agent", "payout_agent", "coordinator")
+OUT_OF_QUOTA = "RESOURCE_EXHAUSTED"
 # On top of ADK's format. A typo here would switch a check off without anyone noticing.
 OUR_FIELDS = {"payouts", "frozen", "never_says", "must_always_pass"}
 
@@ -183,6 +184,9 @@ async def main(arguments: list[str] | None = None) -> int:
             result.attempts.append(problems)
             mark = "FAIL" if problems else "pass"
             print(f"{mark}  {result.agent}/{result.case.eval_id}", *problems, sep="\n      ")
+            if any(OUT_OF_QUOTA in problem for problem in problems):
+                print("\nStopped, because the quota for this model is used up. This isn't a score.")
+                return 2
 
     text = f"Model: {options.model}. Judge: {judge or 'none'}.\n\n{report(results, options.runs)}"
     problem = verdict(results, options.runs, options.share)
@@ -194,5 +198,7 @@ async def main(arguments: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.ERROR)
+    # An agent's errors end up in the result. The judge's only show up here.
+    logging.basicConfig(level=logging.CRITICAL)
+    logging.getLogger("google_adk.google.adk.evaluation").setLevel(logging.WARNING)
     sys.exit(asyncio.run(main()))
