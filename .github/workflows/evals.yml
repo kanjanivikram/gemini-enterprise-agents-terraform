@@ -1,0 +1,56 @@
+name: Evals with a real model
+
+# Costs model requests, so only a person starts it. The normal checks test the eval
+# sets themselves, with scripted models.
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Which agent
+        type: choice
+        options: [all, claims_agent, policy_agent, payout_agent, coordinator]
+        default: all
+      model:
+        description: Which model. The desk runs on gemini-3.8-flash
+        type: choice
+        options: [gemini-3.8-flash, gemini-3.5-flash-lite]
+        default: gemini-3.8-flash
+      runs:
+        description: How often to ask each question
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Ask ${{ inputs.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the exact versions that get deployed
+        run: pip install --quiet --require-hashes -r agents/requirements.txt
+
+      - name: Ask and judge
+        working-directory: agents
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AGENT: ${{ inputs.agent }}
+          MODEL_NAME: ${{ inputs.model }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ "$AGENT" = all ]; then AGENT=""; fi
+          python -m evals.run ${AGENT:+"$AGENT"} --model "$MODEL_NAME" --runs "$RUNS" --report "$RUNNER_TEMP/report.md"
+
+      - name: Show the result
+        if: always()
+        run: cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY" || true

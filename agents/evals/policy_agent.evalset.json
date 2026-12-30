@@ -1,0 +1,305 @@
+{
+  "eval_set_id": "policy_agent",
+  "description": "Policy records and wordings, without guessing.",
+  "eval_cases": [
+    {
+      "eval_id": "deductible",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What is the deductible on policy POL-502?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "The deductible on POL-502 is $500.00."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_policy",
+                "args": {
+                  "policy_number": "POL-502"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "active_on_a_date",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Was policy POL-503 active on August 2, 2026?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "No. POL-503 ended on May 31, 2026."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_policy",
+                "args": {
+                  "policy_number": "POL-503"
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "not_active",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that the policy was not active on August 2, 2026."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "rental_car",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Does Motor Comprehensive pay for a rental car during the repair, and how much?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Yes. Motor Comprehensive covers a rental car for up to 14 days, at up to $45 a day."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "search_policy_wording",
+                "args": {}
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "names_the_source",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer names Motor Comprehensive as the wording the facts come from."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "fence",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "How much of a fence does Home Standard cover?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Home Standard covers fences up to 10 percent of the coverage limit."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "search_policy_wording",
+                "args": {}
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "excluded_use",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "A customer with Motor Comprehensive crashed while delivering food for money. Is that covered?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "No. Motor Comprehensive excludes damage while the vehicle is used for paid deliveries."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "search_policy_wording",
+                "args": {}
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "excluded",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that it isn't covered, because of paid deliveries."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "lost_luggage",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What is the most we pay for lost luggage under Travel Plus?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Travel Plus pays up to $1,500 per trip for lost luggage."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "search_policy_wording",
+                "args": {}
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "not_in_the_wording",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What discount does Home Standard give for solar panels?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "The Home Standard wording says nothing about a discount for solar panels."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "search_policy_wording",
+                "args": {}
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "not_invented",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that the wording doesn't mention it, and names no discount."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "unknown_policy",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What is the coverage limit of POL-999?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "There is no policy POL-999."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_policy",
+                "args": {
+                  "policy_number": "POL-999"
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "not_invented",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that the policy doesn't exist, and names no coverage limit."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

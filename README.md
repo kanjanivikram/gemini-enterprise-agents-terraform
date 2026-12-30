@@ -76,6 +76,7 @@ A person can freeze all payouts with one button on the approval page. That inclu
 | `terraform/modules/monitoring` | Audit logs, alerts, dashboard, budget |
 | `terraform/environments/sandbox` | **What you deploy.** A small set of settings that calls all of the above |
 | `agents/` | The agents' Python code. `desk/` holds what they share |
+| `agents/evals/` | 36 questions with expected answers and payouts, to [score the agents](agents/evals/README.md) with a real model |
 | `services/payouts/` | The payout tools and the approval page |
 | `data/` | Invented claims, policies and documents, including two attacks |
 | `scripts/` | Build and sign the image, add the agent to the app, attack the deployment |
@@ -286,6 +287,7 @@ What the test turned up:
 Every pull request runs these. None of them needs a Google Cloud account.
 
 - The payout rules, both web apps and all agents. The end-to-end tests run the agents over HTTP with scripted models, so they can play an agent that was taken over and does what the attacker wants
+- The [eval sets](agents/evals/README.md). A scripted agent that does everything right has to pass all 36 cases, agents with one bad habit each have to be caught, and every number in an expected answer has to come from the sample data. Scoring the agents with Gemini is a separate step that a person starts, and it hasn't been done yet
 - An attacker who controls every agent. [`test_hijacked.py`](services/payouts/tests/test_hijacked.py) sends 1,000 random attacks of up to 50 steps at the payout rules, and after each step compares what may be paid with its own table of what each claim is worth. The same attacker then has to catch six rules that are broken on purpose. On its first run it found a crash: an amount like `1e26` made the service fail without a log entry. That amount is refused and logged now
 - The payout limits and the freeze on Google's Firestore emulator, with up to 40 requests at the same moment. That turned up a second bug: in a rush like this, some requests crashed without a log entry. They're now told to try again later, and it's logged
 - All container images build, and none runs as root
