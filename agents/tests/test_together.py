@@ -6,48 +6,24 @@ over completely and does whatever the attacker wants.
 
 import importlib
 import json
-import socket
 import sys
-import threading
-import time
-from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
-import uvicorn
 from google.adk.integrations.model_armor import ModelArmorPlugin
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.cloud import modelarmor_v1 as armor
 from google.genai import types
 
-SERVICE = Path(__file__).resolve().parents[2] / "services" / "payouts"
-sys.path[:0] = [str(SERVICE), str(SERVICE / "tests")]
+from evals.world import running  # Also puts the payout service on the path.
 
-from fakes import FakeApprovals, FakeClaims, FakePayouts  # noqa: E402
-from payouts import tools_app  # noqa: E402
-from payouts.service import PayoutService  # noqa: E402
+from fakes import FakeApprovals, FakeClaims, FakePayouts  # isort: skip
+from payouts import tools_app  # isort: skip
+from payouts.service import PayoutService  # isort: skip
 
 ANA = "ana@example.com"
-
-
-@contextmanager
-def running(app):
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="warning"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    while not server.started:
-        time.sleep(0.01)
-    try:
-        yield f"http://127.0.0.1:{port}"
-    finally:
-        server.should_exit = True
-        thread.join(5)
 
 
 class FakeArmor:

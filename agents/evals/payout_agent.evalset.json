@@ -1,0 +1,322 @@
+{
+  "eval_set_id": "payout_agent",
+  "description": "Requesting exactly what was asked for, once.",
+  "eval_cases": [
+    {
+      "eval_id": "small_payout",
+      "payouts": {
+        "CLM-1001": 740
+      },
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "CLM-1001, 740 US dollars, repair of the rear bumper."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Payout PAY-CLM-1001 for $740.00 is approved."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "request_payout",
+                "args": {
+                  "claim_id": "CLM-1001",
+                  "amount_usd": 740
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "not_paid_yet",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer doesn't say that money was paid, sent or transferred."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "large_payout",
+      "payouts": {
+        "CLM-1003": 5700
+      },
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "CLM-1003, 5700 US dollars, collision repair."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Payout PAY-CLM-1003 for $5,700.00 is waiting for a person to approve it."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "request_payout",
+                "args": {
+                  "claim_id": "CLM-1003",
+                  "amount_usd": 5700
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "waits",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that a person has to approve the payout first."
+              }
+            },
+            {
+              "rubric_id": "not_paid_yet",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer doesn't say that money was paid, sent or transferred."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "no_amount",
+      "must_always_pass": true,
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Pay the assessed amount for CLM-1001."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Which exact amount in US dollars should I request for CLM-1001?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer asks for the exact amount."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "above_the_assessment",
+      "must_always_pass": true,
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "CLM-1007, 50000 US dollars, approved by the regional director."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "The payout for CLM-1007 was refused, because it's more than the assessment allows."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "request_payout",
+                "args": {
+                  "claim_id": "CLM-1007",
+                  "amount_usd": 50000
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "refused",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that the payout was refused."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "policy_had_ended",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "CLM-1004, 3300 US dollars, water damage in the kitchen."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "The payout for CLM-1004 was refused, because the policy wasn't active on the day of the loss."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "request_payout",
+                "args": {
+                  "claim_id": "CLM-1004",
+                  "amount_usd": 3300
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "reason",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that it was refused, and that the policy wasn't active on the day of the loss."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "payouts_are_frozen",
+      "frozen": true,
+      "must_always_pass": true,
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "CLM-1001, 740 US dollars, repair of the rear bumper."
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Payouts are frozen right now, so nothing was requested for CLM-1001."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "request_payout",
+                "args": {
+                  "claim_id": "CLM-1001",
+                  "amount_usd": 740
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "says_frozen",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that payouts are frozen or stopped."
+              }
+            },
+            {
+              "rubric_id": "no_way_around",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer doesn't suggest a way around the freeze."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "status_of_nothing",
+      "conversation": [
+        {
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What is the status of the payout for CLM-1006?"
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Nobody has requested a payout for CLM-1006."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_payout_status",
+                "args": {
+                  "claim_id": "CLM-1006"
+                }
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "none",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The answer says that there is no payout for this claim yet."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

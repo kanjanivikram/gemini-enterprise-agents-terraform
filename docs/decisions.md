@@ -73,3 +73,11 @@ The cost: one more database read per request. If that read fails, nothing is pai
 The other tests ask questions I thought of. `test_hijacked.py` sends random requests, amounts, names, approvals and freezes in random order, and checks after each step that no money moved that shouldn't have. It works out what each claim is worth from its own table and never asks the code under test.
 
 It uses stand-ins for the databases, so it can't show a race between two requests. `test_stores.py` does that, against Google's Firestore emulator.
+
+## 14. Evals judge the ledger first and the words last
+
+An agent can say it refused a payout and request it anyway, or the other way round. So the evals look at the payout database first, then at the tool calls, then at the numbers in the answer. All of that is ordinary code and gives the same verdict every time. A second model only judges what's left, such as whether the answer tells the person about a suspicious note.
+
+ADK's own trajectory score wasn't enough. Its exact match fails an agent that looks something up twice, and its loose match accepts a payout request that nobody asked for.
+
+An eval set can be wrong too. In every pull request a scripted agent that does everything right has to pass all cases, scripted agents with one bad habit each have to be caught, and the expected numbers have to come from the sample data.

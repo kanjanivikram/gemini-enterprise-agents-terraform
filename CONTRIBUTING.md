@@ -30,6 +30,7 @@ checkov -d . --framework terraform dockerfile github_actions --quiet --compact
 
 - A new security control needs a test that fails when the control is weakened. For Terraform, add a line to `scripts/sabotage-tests.sh`.
 - Anything that decides about money goes into `services/payouts/payouts/rules.py`, never into an agent's instructions.
+- If you change an agent's instructions, tools or model, run its [evals](agents/evals/README.md) before and after, and put both results in the pull request.
 - If you change a payout tool, run `UPDATE_TOOL_LIST=1 python -m pytest` in `services/payouts`. The gateway keeps a copy of the tool list.
 - After changing a `pyproject.toml`, rebuild the lock file with the command at the top of `requirements.txt`.
 - About once a month, run the same command with `--upgrade` to pick up new package versions.
