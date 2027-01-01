@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- The attack script for a deployed desk also tries to split a large payout to avoid the approval. Not yet run on real Google Cloud.
+
 ## 2026-12-30
 
 - Fixed: a small part of a large claim was approved without a second person. $999 of a $5,700 claim went through. The limit now looks at what the claim pays in full. Found by the first eval run with Gemini.
